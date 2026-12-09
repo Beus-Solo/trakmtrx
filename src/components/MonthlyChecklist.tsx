@@ -60,6 +60,16 @@ const MONTH_PILL_W = 56;
 const MONTH_GAP = 10;
 const MONTH_VISIBLE = 5;
 const MONTH_STRIP_W = MONTH_VISIBLE * MONTH_PILL_W + (MONTH_VISIBLE - 1) * MONTH_GAP;
+const MONTH_STEP = MONTH_PILL_W + MONTH_GAP;
+// How many pills are rendered on each side of the active one. Rendering a continuous window of
+// "absolute months" (year*12 + month) rather than always the same 12 Jan-Dec pills means dragging
+// past December slides straight into next January instead of hitting a hard, stuck-feeling wall.
+const MONTH_WINDOW = 4;
+// The strip's translateX never depends on which month is active — the active pill always sits at
+// a fixed index (MONTH_WINDOW) within the rendered window, so this offset is a constant. That's
+// what lets a drag commit (which re-centers the window on the new month) land with zero visual
+// jump: the same screen position holds the same pill before and after the state update.
+const CAROUSEL_BASE_X = MONTH_STRIP_W / 2 - MONTH_PILL_W / 2 - MONTH_WINDOW * MONTH_STEP;
 
 const toDateStr = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -191,41 +201,89 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // date/repeat chip pinned right below them, matches how a native iOS entry sheet behaves.
   const [descriptionFocused, setDescriptionFocused] = useState(false);
 
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragX, setDragX] = useState(0);
-  const dragStartX = useRef(0);
+  const monthStripRef = useRef<HTMLDivElement>(null);
+  const monthWrapperRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef({ x: 0, y: 0 });
+  const dragX = useRef(0);
   const dragMoved = useRef(false);
-  // Mirrors isDragging without the one-render lag a pointermove firing before React
-  // commits setIsDragging(true) could otherwise hit, which dropped the drag's first pixels.
-  const isDraggingRef = useRef(false);
+  // null until a move confirms which way the gesture is going. Capturing the pointer and treating
+  // every touch as a horizontal drag from pointerdown is what made this feel "stuck": an attempted
+  // vertical scroll through the strip got hijacked into a drag instead of just scrolling the page,
+  // and the sudden preventDefault fought the browser mid-gesture. Waiting for a few pixels of
+  // movement to pick a direction — exactly like the tab swipe detector below — lets a vertical
+  // touch pass straight through to the page.
+  const dragIntent = useRef<'horizontal' | 'vertical' | null>(null);
+  // Whether a pointer is actually down on the strip right now. Touch only ever generates move
+  // events while a finger is in contact, so this guard is a no-op there — but a mouse/trackpad
+  // generates hover moves with no button pressed, which (without this check) got misread as a
+  // drag using a stale start position left over from the previous gesture.
+  const pointerActive = useRef(false);
+
+  const setStripTransform = (x: number) => {
+    if (monthStripRef.current) monthStripRef.current.style.transform = `translateX(${CAROUSEL_BASE_X + x}px)`;
+  };
+
+  const setStripAnimated = (animated: boolean) => {
+    if (monthStripRef.current) monthStripRef.current.style.transitionDuration = animated ? '300ms' : '0ms';
+  };
 
   const handleCarouselPointerDown = (e: ReactPointerEvent) => {
-    isDraggingRef.current = true;
-    setIsDragging(true);
-    dragStartX.current = e.clientX;
+    pointerActive.current = true;
+    dragStart.current = { x: e.clientX, y: e.clientY };
+    dragIntent.current = null;
     dragMoved.current = false;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    dragX.current = 0;
   };
 
   const handleCarouselPointerMove = (e: ReactPointerEvent) => {
-    if (!isDraggingRef.current) return;
-    const delta = e.clientX - dragStartX.current;
-    if (Math.abs(delta) > 5) dragMoved.current = true;
-    setDragX(delta);
+    if (!pointerActive.current) return;
+    const dx = e.clientX - dragStart.current.x;
+    const dy = e.clientY - dragStart.current.y;
+
+    if (dragIntent.current === null) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      dragIntent.current = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+      if (dragIntent.current === 'horizontal') {
+        dragMoved.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setStripAnimated(false);
+        if (monthWrapperRef.current) monthWrapperRef.current.style.cursor = 'grabbing';
+      }
+    }
+
+    if (dragIntent.current !== 'horizontal') return;
+    // Stops the browser's own horizontal pan from fighting the transform we're setting by hand —
+    // only once we're sure this is our gesture, never on the first few pixels.
+    e.preventDefault();
+    dragX.current = dx;
+    // Written straight to the DOM instead of through setState: a drag can fire pointermove dozens
+    // of times a second, and routing that through React re-rendered this whole (large) component
+    // on every frame, which is what made the motion stutter on slower phones.
+    setStripTransform(dx);
   };
 
-  const endCarouselDrag = () => {
-    if (!isDraggingRef.current) return;
-    isDraggingRef.current = false;
-    setIsDragging(false);
-    // Move by however many pill-widths were actually dragged, not always a single month —
-    // dragging several pills' worth used to still only advance one month and then snap back hard.
-    const step = MONTH_PILL_W + MONTH_GAP;
-    const monthDelta = Math.round(-dragX / step);
-    if (monthDelta !== 0) {
-      setActiveMonth(m => Math.min(11, Math.max(0, m + monthDelta)));
+  const endCarouselDrag = (e: ReactPointerEvent) => {
+    pointerActive.current = false;
+    if (dragIntent.current !== 'horizontal') {
+      dragIntent.current = null;
+      return;
     }
-    setDragX(0);
+    dragIntent.current = null;
+    if (monthWrapperRef.current) monthWrapperRef.current.style.cursor = 'grab';
+    setStripAnimated(true);
+    setStripTransform(0);
+
+    // Move by however many pill-widths were actually dragged, not always a single month — and
+    // roll continuously across a year boundary instead of clamping dead at Jan/Dec, which used to
+    // be the other half of the "stuck" feeling (a swipe past December simply went nowhere).
+    const monthDelta = Math.round(-dragX.current / MONTH_STEP);
+    dragX.current = 0;
+    if (monthDelta !== 0) {
+      const total = activeYear * 12 + activeMonth + monthDelta;
+      setActiveYear(Math.floor(total / 12));
+      setActiveMonth(((total % 12) + 12) % 12);
+    }
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
   // Swipe left/right anywhere in the tabs section to switch between Checklist / Shopping / By Category,
@@ -650,41 +708,49 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {/* Month carousel */}
       <div
+        ref={monthWrapperRef}
         className="overflow-hidden select-none"
-        style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: 8, touchAction: 'pan-y', cursor: isDragging ? 'grabbing' : 'grab' }}
+        style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: 8, touchAction: 'pan-y', cursor: 'grab' }}
         onPointerDown={handleCarouselPointerDown}
         onPointerMove={handleCarouselPointerMove}
         onPointerUp={endCarouselDrag}
         onPointerCancel={endCarouselDrag}
-        onPointerLeave={isDragging ? endCarouselDrag : undefined}
+        onPointerLeave={endCarouselDrag}
       >
         <div
+          ref={monthStripRef}
           className="flex items-center ease-out"
           style={{
             gap: MONTH_GAP,
             transitionProperty: 'transform',
-            transitionDuration: isDragging ? '0ms' : '300ms',
-            transform: `translateX(${MONTH_STRIP_W / 2 - MONTH_PILL_W / 2 - activeMonth * (MONTH_PILL_W + MONTH_GAP) + dragX}px)`
+            transitionDuration: '300ms',
+            transform: `translateX(${CAROUSEL_BASE_X}px)`
           }}
         >
-          {MONTHS.map((m, i) => {
-            const distance = Math.abs(i - activeMonth);
+          {Array.from({ length: MONTH_WINDOW * 2 + 1 }, (_, k) => k - MONTH_WINDOW).map(offset => {
+            const absolute = activeYear * 12 + activeMonth + offset;
+            const y = Math.floor(absolute / 12);
+            const m = ((absolute % 12) + 12) % 12;
+            const isActive = offset === 0;
+            const distance = Math.abs(offset);
             return (
               <button
-                key={m}
-                onClick={() => { if (!dragMoved.current) setActiveMonth(i); }}
+                key={absolute}
+                onClick={() => {
+                  if (dragMoved.current) return;
+                  setActiveYear(y);
+                  setActiveMonth(m);
+                }}
                 className={`shrink-0 whitespace-nowrap rounded-full py-1.5 text-sm font-medium transition-all duration-300 ${
-                  i === activeMonth
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-white/70 text-slate-500 hover:bg-white'
+                  isActive ? 'bg-slate-900 text-white shadow-sm' : 'bg-white/70 text-slate-500 hover:bg-white'
                 }`}
                 style={{
                   width: MONTH_PILL_W,
-                  opacity: i === activeMonth ? 1 : distance === 1 ? 0.75 : distance === 2 ? 0.45 : 0.2,
-                  transform: `scale(${i === activeMonth ? 1 : 0.9})`
+                  opacity: isActive ? 1 : distance === 1 ? 0.75 : distance === 2 ? 0.45 : 0.2,
+                  transform: `scale(${isActive ? 1 : 0.9})`
                 }}
               >
-                {m.slice(0, 3)}
+                {MONTHS[m].slice(0, 3)}
               </button>
             );
           })}
