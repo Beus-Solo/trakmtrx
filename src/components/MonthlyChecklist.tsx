@@ -50,8 +50,8 @@ interface Props {
   canEdit: boolean;
   hiddenCategories: string[];
   onHideCategory: (category: string) => void;
-  skippedRecurring: Set<string>;
-  onSkipRecurring: (itemKey: string, monthKey: string) => void;
+  recurringStops: Map<string, number>;
+  onStopRecurring: (itemKey: string, stopAbsolute: number) => void;
 }
 
 const itemKey = (name: string, category: string) => `${name.trim().toLowerCase()}|${category.trim().toLowerCase()}`;
@@ -75,6 +75,13 @@ const toDateStr = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
+
+// A single comparable integer for "which calendar month", used to tell whether a transaction's
+// date falls on or after the month a recurring item was stopped in.
+const absoluteMonthOf = (dateStr: string) => {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.getFullYear() * 12 + d.getMonth();
+};
 
 const shortDate = (dateStr: string) => {
   const d = new Date(dateStr + 'T00:00:00');
@@ -136,7 +143,7 @@ function RingProgress({ pct, over, size = 108, stroke = 10 }: { pct: number; ove
   );
 }
 
-export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, skippedRecurring, onSkipRecurring }: Props) {
+export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, recurringStops, onStopRecurring }: Props) {
   const now = new Date();
   const [activeMonth, setActiveMonth] = useState(now.getMonth());
   const [activeYear, setActiveYear] = useState(now.getFullYear());
@@ -601,11 +608,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
     const presentKeys = new Set(monthTransactions.map(t => itemKey(t.name, t.category)));
     const activeMonthStart = toDateStr(activeYear, activeMonth, 1);
+    const activeAbsolute = activeYear * 12 + activeMonth;
 
     recurringTemplates.forEach(({ tx, earliestDate }, key) => {
       if (presentKeys.has(key)) return;
       if (activeMonthStart < earliestDate) return;
-      if (skippedRecurring.has(`${key}|${monthKey}`)) return;
+      const stop = recurringStops.get(key);
+      if (stop !== undefined && activeAbsolute >= stop) return;
       onAdd({
         amount: tx.amount,
         date: activeMonthStart,
@@ -622,11 +631,26 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMonth, activeYear, transactions]);
 
-  // Deleting a recurring item only removes this month's row — mark this month as skipped so the
-  // auto-copy effect above doesn't recreate it on the next reload, while leaving the item free to
-  // recur normally in other months.
+  // Deleting a recurring item means "stop this series from this month on", not just "remove this
+  // one row" — otherwise copies already auto-seeded into later months (from having browsed ahead
+  // before deleting) kept existing, and the item looked like it "came back" in the future even
+  // though it had just been deleted. Past months are left untouched; only this month and anything
+  // already created after it are cleared, and the stop point itself prevents any later month from
+  // recreating it again.
   const handleDeleteBillItem = (t: Transaction) => {
-    if (t.recurring) onSkipRecurring(itemKey(t.name, t.category), `${activeYear}-${activeMonth}`);
+    if (t.recurring) {
+      const key = itemKey(t.name, t.category);
+      const stopAbsolute = activeYear * 12 + activeMonth;
+      onStopRecurring(key, stopAbsolute);
+      transactions
+        .filter(other =>
+          other.id !== t.id &&
+          other.recurring &&
+          itemKey(other.name, other.category) === key &&
+          absoluteMonthOf(other.date) >= stopAbsolute
+        )
+        .forEach(other => onDelete(other.id));
+    }
     onDelete(t.id);
   };
 
