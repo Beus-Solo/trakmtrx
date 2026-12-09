@@ -50,6 +50,8 @@ interface Props {
   canEdit: boolean;
   hiddenCategories: string[];
   onHideCategory: (category: string) => void;
+  skippedRecurring: Set<string>;
+  onSkipRecurring: (itemKey: string, monthKey: string) => void;
 }
 
 const itemKey = (name: string, category: string) => `${name.trim().toLowerCase()}|${category.trim().toLowerCase()}`;
@@ -124,7 +126,7 @@ function RingProgress({ pct, over, size = 108, stroke = 10 }: { pct: number; ove
   );
 }
 
-export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory }: Props) {
+export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, skippedRecurring, onSkipRecurring }: Props) {
   const now = new Date();
   const [activeMonth, setActiveMonth] = useState(now.getMonth());
   const [activeYear, setActiveYear] = useState(now.getFullYear());
@@ -545,6 +547,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     recurringTemplates.forEach(({ tx, earliestDate }, key) => {
       if (presentKeys.has(key)) return;
       if (activeMonthStart < earliestDate) return;
+      if (skippedRecurring.has(`${key}|${monthKey}`)) return;
       onAdd({
         amount: tx.amount,
         date: activeMonthStart,
@@ -560,6 +563,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     seededMonths.current.add(monthKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMonth, activeYear, transactions]);
+
+  // Deleting a recurring item only removes this month's row — mark this month as skipped so the
+  // auto-copy effect above doesn't recreate it on the next reload, while leaving the item free to
+  // recur normally in other months.
+  const handleDeleteBillItem = (t: Transaction) => {
+    if (t.recurring) onSkipRecurring(itemKey(t.name, t.category), `${activeYear}-${activeMonth}`);
+    onDelete(t.id);
+  };
 
   const commitNewCategory = () => {
     const value = newCategory.trim();
@@ -1058,7 +1069,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           </button>
 
                           <button
-                            onClick={(e) => { e.stopPropagation(); onDelete(t.id); }}
+                            onClick={(e) => { e.stopPropagation(); handleDeleteBillItem(t); }}
                             aria-label="Delete item"
                             className="shrink-0 rounded-full p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
                           >
@@ -1158,7 +1169,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
                           {canEdit && (
                             <button
-                              onClick={(e) => { e.stopPropagation(); onDelete(t.id); }}
+                              onClick={(e) => { e.stopPropagation(); handleDeleteBillItem(t); }}
                               aria-label="Delete item"
                               className="shrink-0 rounded-full p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
                             >
