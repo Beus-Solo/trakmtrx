@@ -5,7 +5,7 @@ import ShareModal from './ShareModal';
 import { useBudgetData } from '../hooks/useBudgetData';
 import { useBudgetOwner } from '../hooks/useBudgetOwner';
 import { useHiddenCategories } from '../hooks/useHiddenCategories';
-import { useRecurringSkips } from '../hooks/useRecurringSkips';
+import { useRecurringStops } from '../hooks/useRecurringStops';
 
 const VIEW_MODE_KEY = 'trakmtrx-view-mode';
 
@@ -20,7 +20,7 @@ export default function Dashboard() {
     updateTransaction
   } = useBudgetData(ownerId, canEdit);
   const { hiddenCategories, hideCategory } = useHiddenCategories(ownerId);
-  const { skippedRecurring, skippedRecurringLoading, skipRecurring } = useRecurringSkips(ownerId);
+  const { recurringStops, recurringStopsLoading, stopRecurring } = useRecurringStops(ownerId);
   const [showSettings, setShowSettings] = useState(false);
 
   // A device-local toggle letting the owner browse in a locked-down "View mode" without
@@ -43,7 +43,7 @@ export default function Dashboard() {
 
   const effectiveCanEdit = canEdit && !viewMode;
 
-  if (loading || ownerLoading || skippedRecurringLoading) {
+  if (loading || ownerLoading || recurringStopsLoading) {
     return (
       <div className="flex min-h-screen flex-col bg-zinc-100">
         <Header
@@ -77,8 +77,8 @@ export default function Dashboard() {
           canEdit={effectiveCanEdit}
           hiddenCategories={hiddenCategories}
           onHideCategory={hideCategory}
-          skippedRecurring={skippedRecurring}
-          onSkipRecurring={skipRecurring}
+          recurringStops={recurringStops}
+          onStopRecurring={stopRecurring}
         />
       </main>
       {showSettings && (
