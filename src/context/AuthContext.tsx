@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
+import { isHomeScreenApp } from '../lib/themeColor';
 
 interface AuthContextType {
   user: User | null;
@@ -26,21 +27,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Whether someone was signed in the last time we looked (null until the first answer arrives).
+  const hadUser = useRef<boolean | null>(null);
+
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (mounted) {
-        setUser(session?.user ?? null);
-        setLoading(false);
+    const applySession = (nextUser: User | null) => {
+      if (!mounted) return;
+      const has = nextUser !== null;
+      // A Home Screen app only re-reads the status bar colour when a document loads, never
+      // mid-session, and that colour differs between the login and signed-in screens. So when
+      // someone signs in or out there, start a fresh load instead of updating in place. The
+      // session is already persisted, so the reload lands on the right screen.
+      if (hadUser.current !== null && hadUser.current !== has && isHomeScreenApp()) {
+        window.location.reload();
+        return;
       }
-    });
+      hadUser.current = has;
+      setUser(nextUser);
+      setLoading(false);
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => applySession(session?.user ?? null));
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) {
-        setUser(session?.user ?? null);
-        setLoading(false);
-      }
+      applySession(session?.user ?? null);
     });
 
     return () => {
