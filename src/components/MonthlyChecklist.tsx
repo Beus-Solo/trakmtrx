@@ -456,11 +456,30 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const compareYear = compareDate.getFullYear();
   const compareMonth = compareDate.getMonth();
 
+  // By Category shows one kind at a time — Checklist (bills) or Spending — each with its own
+  // totals, comparison and breakdown. Bills count whether or not they are ticked off, so a month's
+  // planned bills are visible before anything is paid; spending is always counted as logged.
+  const [categoryView, setCategoryView] = useState<'bill' | 'shopping'>('bill');
+  const kindOf = (t: Transaction) => (t.kind === 'shopping' ? 'shopping' : 'bill');
+
+  const { totals: viewTotals, items: viewItems, total: viewTotal } = useMemo(() => {
+    const sums = new Map<string, number>();
+    const items = new Map<string, Transaction[]>();
+    let total = 0;
+    monthTransactions.filter(t => kindOf(t) === categoryView).forEach(t => {
+      const cat = t.category.trim() || 'Uncategorized';
+      sums.set(cat, (sums.get(cat) ?? 0) + t.amount);
+      items.set(cat, [...(items.get(cat) ?? []), t]);
+      total += t.amount;
+    });
+    return { totals: Array.from(sums.entries()).sort((x, y) => y[1] - x[1]), items, total };
+  }, [monthTransactions, categoryView]);
+
   const { map: compareCategoryTotals, total: compareTotal } = useMemo(() => {
     const map = new Map<string, number>();
     let total = 0;
     transactions.forEach(t => {
-      if (!t.checked) return;
+      if (kindOf(t) !== categoryView) return;
       const d = new Date(t.date + 'T00:00:00');
       if (d.getMonth() !== compareMonth || d.getFullYear() !== compareYear) return;
       const cat = t.category.trim() || 'Uncategorized';
@@ -468,7 +487,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       total += t.amount;
     });
     return { map, total };
-  }, [transactions, compareYear, compareMonth]);
+  }, [transactions, compareYear, compareMonth, categoryView]);
 
   const [showExportModal, setShowExportModal] = useState(false);
   const [selectedExportCategories, setSelectedExportCategories] = useState<string[]>([]);
@@ -873,6 +892,22 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {activeTab === 'category' ? (
         <div className="space-y-4">
+          {/* Which kind of item to break down: Checklist (bills) or Spending */}
+          <div className="flex gap-1 rounded-full bg-white/70 p-1 text-sm font-medium backdrop-blur-md">
+            {(['bill', 'shopping'] as const).map(kind => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => { setCategoryView(kind); setExpandedCategory(null); }}
+                className={`flex-1 rounded-full py-1.5 transition-colors ${
+                  categoryView === kind ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {kind === 'bill' ? 'Checklist' : 'Spending'}
+              </button>
+            ))}
+          </div>
+
           {/* Comparison summary: this month's total against a chosen earlier month */}
           <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
             <h4 className="text-sm font-semibold text-slate-800">
@@ -881,16 +916,16 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             <div className="mt-4 flex items-center gap-5">
               <div className="relative flex shrink-0 items-center justify-center">
                 <RingProgress
-                  pct={compareTotal > 0 ? (paidTotal / compareTotal) * 100 : paidTotal > 0 ? 100 : 0}
-                  over={compareTotal > 0 ? paidTotal > compareTotal : paidTotal > 0}
+                  pct={compareTotal > 0 ? (viewTotal / compareTotal) * 100 : viewTotal > 0 ? 100 : 0}
+                  over={compareTotal > 0 ? viewTotal > compareTotal : viewTotal > 0}
                 />
                 <div className="absolute flex flex-col items-center">
                   <span
                     className={`text-lg font-bold ${
-                      compareTotal === 0 ? 'text-slate-400' : paidTotal > compareTotal ? 'text-rose-500' : 'text-emerald-600'
+                      compareTotal === 0 ? 'text-slate-400' : viewTotal > compareTotal ? 'text-rose-500' : 'text-emerald-600'
                     }`}
                   >
-                    {compareTotal > 0 ? `${Math.round((paidTotal / compareTotal) * 100)}%` : paidTotal > 0 ? 'New' : '—'}
+                    {compareTotal > 0 ? `${Math.round((viewTotal / compareTotal) * 100)}%` : viewTotal > 0 ? 'New' : '—'}
                   </span>
                   <span className="text-[10px] text-slate-400">of {MONTHS[compareMonth].slice(0, 3)}</span>
                 </div>
@@ -899,17 +934,20 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-slate-500">{MONTHS[activeMonth]}</span>
-                  <span className="text-base font-bold text-slate-900">{fmt(paidTotal)}</span>
+                  <span className="text-base font-bold text-slate-900">{fmt(viewTotal)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs text-slate-500">{MONTHS[compareMonth]}</span>
                   <span className="text-sm font-semibold text-slate-500">{fmt(compareTotal)}</span>
                 </div>
                 {compareTotal > 0 && (
-                  <div className={`flex items-center gap-1 text-xs font-medium ${paidTotal >= compareTotal ? 'text-rose-500' : 'text-emerald-600'}`}>
-                    {paidTotal >= compareTotal ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                    {fmt(Math.abs(paidTotal - compareTotal))} {paidTotal >= compareTotal ? 'more' : 'less'}
+                  <div className={`flex items-center gap-1 text-xs font-medium ${viewTotal >= compareTotal ? 'text-rose-500' : 'text-emerald-600'}`}>
+                    {viewTotal >= compareTotal ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                    {fmt(Math.abs(viewTotal - compareTotal))} {viewTotal >= compareTotal ? 'more' : 'less'}
                   </div>
+                )}
+                {categoryView === 'bill' && unpaidTotal > 0 && (
+                  <div className="text-[11px] text-slate-400">{fmt(unpaidTotal)} still unpaid</div>
                 )}
               </div>
             </div>
@@ -936,17 +974,17 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           {/* Per-category breakdown, each with its own trend vs the comparison month */}
           <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
             <h4 className="mb-4 text-sm font-semibold text-slate-800">By category</h4>
-            {categoryTotals.length === 0 ? (
+            {viewTotals.length === 0 ? (
               <div className="px-4 py-10 text-center text-sm text-slate-400">
-                No paid items yet this month. Check items off to see the breakdown.
+                {categoryView === 'bill' ? 'No checklist items this month.' : 'No spending logged yet this month.'}
               </div>
             ) : (
               <div className="space-y-4">
-                {categoryTotals.map(([cat, amt]) => {
-                  const pct = paidTotal > 0 ? (amt / paidTotal) * 100 : 0;
+                {viewTotals.map(([cat, amt]) => {
+                  const pct = viewTotal > 0 ? (amt / viewTotal) * 100 : 0;
                   const c = colorFor(cat);
                   const isOpen = expandedCategory === cat;
-                  const items = itemsByCategory.get(cat) ?? [];
+                  const items = viewItems.get(cat) ?? [];
                   const prevAmt = compareCategoryTotals.get(cat) ?? 0;
                   const changePct = prevAmt > 0 ? ((amt - prevAmt) / prevAmt) * 100 : null;
                   const isNew = prevAmt === 0 && amt > 0;
@@ -990,9 +1028,22 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       {isOpen && (
                         <div className="mt-2.5 space-y-1.5 border-l-2 border-slate-100 pl-3">
                           {items.map(t => (
-                            <div key={t.id} className="flex items-center justify-between text-xs text-slate-500">
-                              <span className="truncate pr-2">{t.name}</span>
-                              <span className="shrink-0 font-medium text-slate-600">{fmt(t.amount)}</span>
+                            <div key={t.id} className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                {categoryView === 'bill' ? (
+                                  t.checked ? (
+                                    <Check className="h-3 w-3 shrink-0 text-emerald-500" aria-label="Paid" />
+                                  ) : (
+                                    <span className="h-3 w-3 shrink-0 rounded-full border border-slate-300" aria-label="Unpaid" />
+                                  )
+                                ) : (
+                                  <span className="shrink-0 text-[11px] text-slate-400">{shortDate(t.date)}</span>
+                                )}
+                                <span className="truncate">{t.name}</span>
+                              </span>
+                              <span className={`shrink-0 font-medium ${categoryView === 'bill' && !t.checked ? 'text-slate-400' : 'text-slate-600'}`}>
+                                {fmt(t.amount)}
+                              </span>
                             </div>
                           ))}
                         </div>
