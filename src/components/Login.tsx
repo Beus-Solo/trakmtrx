@@ -44,16 +44,22 @@ export default function Login() {
     setError(null);
   };
 
-  // The hero is dark and the rest of the page is white, so an iOS elastic overscroll at the very
-  // top of the page should reveal more dark, not the app's usual light background.
+  // The hero is dark and the rest of the page is white, so everything framing it should be dark
+  // too: an iOS elastic overscroll at the very top should reveal more dark rather than the app's
+  // usual light background, and on a Home Screen install the status bar strip — which the system
+  // paints from theme-color — should continue the hero instead of sitting above it as a pale band.
   useEffect(() => {
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const prevBody = document.body.style.background;
     const prevHtml = document.documentElement.style.background;
+    const prevTheme = themeColor?.content;
     document.body.style.background = '#0f172a';
     document.documentElement.style.background = '#0f172a';
+    if (themeColor) themeColor.content = '#0f172a';
     return () => {
       document.body.style.background = prevBody;
       document.documentElement.style.background = prevHtml;
+      if (themeColor && prevTheme !== undefined) themeColor.content = prevTheme;
     };
   }, []);
 
