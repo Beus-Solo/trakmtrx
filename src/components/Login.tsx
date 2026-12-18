@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, FormEvent, KeyboardEvent, ClipboardEvent } from 'react';
+import { useState, useRef, useEffect, FormEvent, ChangeEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getThemeColor, setThemeColor } from '../lib/themeColor';
@@ -10,34 +10,32 @@ export default function Login() {
   const { signIn, signUp } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [username, setUsername] = useState('');
-  const [digits, setDigits] = useState<string[]>(Array(PIN_LENGTH).fill(''));
+  const [pin, setPin] = useState('');
+  const [pinFocused, setPinFocused] = useState(false);
   const [pinVisible, setPinVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const boxRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const pinInputRef = useRef<HTMLInputElement>(null);
 
-  const setDigit = (i: number, value: string) => {
-    const clean = value.replace(/\D/g, '').slice(-1);
-    setDigits(prev => {
-      const next = [...prev];
-      next[i] = clean;
-      return next;
-    });
-    if (clean && i < PIN_LENGTH - 1) boxRefs.current[i + 1]?.focus();
-  };
-
-  const handleKeyDown = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Backspace' && !digits[i] && i > 0) {
-      boxRefs.current[i - 1]?.focus();
+  // The six boxes are only a display: the PIN lives in one real password field laid over them.
+  // Six separate one-character inputs meant a password manager (iOS Passwords, 1Password…) saw the
+  // first box as "the password" and could only put one digit into it.
+  const handlePinChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.value.replace(/\D/g, '').slice(0, PIN_LENGTH);
+    setPin(next);
+    setError(null);
+    // A completed PIN signs in on its own — whether typed, pasted or autofilled. Never for sign-up,
+    // where a mistyped PIN would create an account with it. Read the username from the DOM after a
+    // beat: an autofill sets both fields in one go and React's state can lag a field behind.
+    if (mode === 'signin' && next.length === PIN_LENGTH) {
+      window.setTimeout(() => {
+        const typedUsername = usernameRef.current?.value ?? '';
+        if (pinInputRef.current?.value.length === PIN_LENGTH && typedUsername.trim()) {
+          void attempt(next, typedUsername);
+        }
+      }, 150);
     }
-  };
-
-  const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
-    const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, PIN_LENGTH);
-    if (!text) return;
-    e.preventDefault();
-    setDigits(Array.from({ length: PIN_LENGTH }, (_, i) => text[i] ?? ''));
-    boxRefs.current[Math.min(text.length, PIN_LENGTH - 1)]?.focus();
   };
 
   const toggleMode = () => {
@@ -63,23 +61,34 @@ export default function Login() {
     };
   }, []);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const attempt = async (pinValue: string, usernameValue: string) => {
+    if (submitting) return;
     setError(null);
-    const pin = digits.join('');
-    if (!username.trim()) {
+    if (!usernameValue.trim()) {
       setError('Enter a username');
       return;
     }
-    if (pin.length < PIN_LENGTH) {
+    if (pinValue.length < PIN_LENGTH) {
       setError('Enter all 6 digits of your PIN');
       return;
     }
     setSubmitting(true);
-    const email = usernameToEmail(username);
-    const message = mode === 'signin' ? await signIn(email, pin) : await signUp(email, pin);
+    const email = usernameToEmail(usernameValue);
+    const message = mode === 'signin' ? await signIn(email, pinValue) : await signUp(email, pinValue);
     setSubmitting(false);
-    if (message) setError(message);
+    if (message) {
+      setError(message);
+      // After a wrong PIN, start the PIN over rather than leaving six digits to delete.
+      if (mode === 'signin') {
+        setPin('');
+        pinInputRef.current?.focus();
+      }
+    }
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    void attempt(pin, username);
   };
 
   return (
@@ -110,7 +119,10 @@ export default function Login() {
             </label>
             <input
               id="username"
+              name="username"
+              ref={usernameRef}
               type="text"
+              autoComplete="username"
               required
               autoCapitalize="none"
               autoCorrect="off"
@@ -134,21 +146,38 @@ export default function Login() {
                 {pinVisible ? 'Hide' : 'Show'}
               </button>
             </div>
-            <div className="flex justify-between gap-2">
-              {digits.map((d, i) => (
-                <input
-                  key={i}
-                  ref={(el) => { boxRefs.current[i] = el; }}
-                  type={pinVisible ? 'text' : 'password'}
-                  inputMode="numeric"
-                  maxLength={1}
-                  value={d}
-                  onChange={(e) => setDigit(i, e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(i, e)}
-                  onPaste={handlePaste}
-                  className="h-14 w-full rounded-2xl border border-slate-200 bg-slate-50 text-center text-lg text-slate-900 outline-none focus:border-slate-400 focus:bg-white"
-                />
-              ))}
+            <div className="relative">
+              <div className="flex justify-between gap-2" aria-hidden="true">
+                {Array.from({ length: PIN_LENGTH }, (_, i) => {
+                  const active = pinFocused && i === Math.min(pin.length, PIN_LENGTH - 1);
+                  return (
+                    <div
+                      key={i}
+                      className={`flex h-14 w-full items-center justify-center rounded-2xl border text-lg text-slate-900 ${
+                        active ? 'border-slate-400 bg-white' : 'border-slate-200 bg-slate-50'
+                      }`}
+                    >
+                      {pin[i] ? (pinVisible ? pin[i] : '•') : ''}
+                    </div>
+                  );
+                })}
+              </div>
+              <input
+                id="pin"
+                name="password"
+                ref={pinInputRef}
+                aria-label="PIN"
+                type={pinVisible ? 'text' : 'password'}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                maxLength={PIN_LENGTH}
+                value={pin}
+                onChange={handlePinChange}
+                onFocus={() => setPinFocused(true)}
+                onBlur={() => setPinFocused(false)}
+                className="absolute inset-0 h-full w-full cursor-text opacity-0"
+              />
             </div>
           </div>
 
