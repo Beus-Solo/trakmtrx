@@ -709,7 +709,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const goToNextYear = () => setActiveYear(y => y + 1);
 
   return (
-    <div className="space-y-5 pb-24">
+    <div className="flex flex-1 flex-col space-y-5 pb-24">
       {/* Year switcher */}
       <div className="flex items-center justify-center gap-3">
         <button
@@ -821,7 +821,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         onPointerMove={handleTabPointerMove}
         onPointerUp={handleTabPointerEnd}
         onPointerCancel={() => { tabTouchStart.current = null; tabSwipeIntent.current = null; }}
-        className="space-y-5"
+        className="flex flex-1 flex-col space-y-5"
       >
       {/* View tabs */}
       <div className="relative flex gap-1 rounded-full bg-white/70 p-1 text-sm font-medium backdrop-blur-md">
