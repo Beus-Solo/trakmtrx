@@ -12,3 +12,7 @@ export const setThemeColor = (color: string) => {
   if (current) current.replaceWith(next);
   else document.head.appendChild(next);
 };
+
+export const isHomeScreenApp = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+  window.matchMedia('(display-mode: standalone)').matches;
