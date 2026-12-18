@@ -758,7 +758,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       <div
         ref={monthWrapperRef}
         className="overflow-hidden select-none"
-        style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: 8, touchAction: 'pan-y', cursor: 'grab' }}
+        style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: activeTab === 'category' ? 20 : 8, touchAction: 'pan-y', cursor: 'grab' }}
         onPointerDown={handleCarouselPointerDown}
         onPointerMove={handleCarouselPointerMove}
         onPointerUp={endCarouselDrag}
@@ -805,7 +805,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         </div>
       </div>
 
-      {/* Summary card */}
+      {/* Summary card — hidden on By Category, which has its own totals and uses the room instead */}
+      {activeTab !== 'category' && (
       <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
         <div className="flex items-center gap-2 text-slate-700">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-white">
@@ -838,6 +839,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </div>
         </div>
       </div>
+      )}
 
       {/* View tabs + content: swipe horizontally anywhere here to switch tabs */}
       <div
