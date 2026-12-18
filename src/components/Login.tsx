@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, FormEvent, KeyboardEvent, ClipboardEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getThemeColor, setThemeColor } from '../lib/themeColor';
 import { usernameToEmail } from '../lib/username';
 
 const PIN_LENGTH = 6;
@@ -49,17 +50,16 @@ export default function Login() {
   // usual light background, and on a Home Screen install the status bar strip — which the system
   // paints from theme-color — should continue the hero instead of sitting above it as a pale band.
   useEffect(() => {
-    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     const prevBody = document.body.style.background;
     const prevHtml = document.documentElement.style.background;
-    const prevTheme = themeColor?.content;
+    const prevTheme = getThemeColor();
     document.body.style.background = '#0f172a';
     document.documentElement.style.background = '#0f172a';
-    if (themeColor) themeColor.content = '#0f172a';
+    setThemeColor('#0f172a');
     return () => {
       document.body.style.background = prevBody;
       document.documentElement.style.background = prevHtml;
-      if (themeColor && prevTheme !== undefined) themeColor.content = prevTheme;
+      if (prevTheme !== undefined) setThemeColor(prevTheme);
     };
   }, []);
 
