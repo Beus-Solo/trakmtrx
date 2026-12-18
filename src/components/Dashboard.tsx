@@ -60,14 +60,14 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-100">
+    <div className="flex min-h-screen flex-col bg-zinc-100">
       <Header
         onOpenSettings={() => setShowSettings(true)}
         viewMode={viewMode}
         canToggleViewMode={canEdit}
         onToggleViewMode={() => setViewMode(v => !v)}
       />
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
         <MonthlyChecklist
           transactions={transactions}
           onAdd={addTransaction}
