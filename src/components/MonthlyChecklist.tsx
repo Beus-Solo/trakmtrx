@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent } from 'react';
-import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, X, Wallet2, ListChecks, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
@@ -373,7 +373,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     .reduce((sum, t) => sum + t.amount, 0);
 
   const unpaidCount = billTransactions.filter(t => !t.checked).length;
-  const recurringCount = billTransactions.filter(t => t.recurring).length;
 
   const categoryTotals = useMemo(() => {
     const map = new Map<string, number>();
@@ -797,34 +796,21 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           <span>Spending <span className="font-semibold text-slate-700">{fmt(shoppingTotal)}</span></span>
         </div>
 
-        <div className="mt-5 flex items-center gap-6 border-t border-zinc-100 pt-4">
+        <div className="mt-5 flex items-center gap-4 whitespace-nowrap border-t border-zinc-100 pt-4">
           <div>
             <p className="text-xs text-slate-500">Unpaid</p>
             <p className="text-sm font-semibold text-slate-800">{fmt(unpaidTotal)}</p>
           </div>
-          <div className="h-8 w-px bg-zinc-200" />
+          <div className="h-8 w-px shrink-0 bg-zinc-200" />
           <div>
             <p className="text-xs text-slate-500">To be paid</p>
             <p className="text-sm font-semibold text-slate-800">{billTransactions.length}</p>
           </div>
-        </div>
-      </div>
-
-      {/* Stat tiles */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-white/70 bg-white/60 p-4 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900">
-            <ListChecks className="h-4 w-4 text-white" />
+          <div className="h-8 w-px shrink-0 bg-zinc-200" />
+          <div>
+            <p className="text-xs text-slate-500">Unpaid item{unpaidCount !== 1 ? 's' : ''}</p>
+            <p className="text-sm font-semibold text-slate-800">{unpaidCount}</p>
           </div>
-          <p className="mt-3 text-xl font-bold text-slate-900">{unpaidCount}</p>
-          <p className="text-xs text-slate-500">Unpaid item{unpaidCount !== 1 ? 's' : ''}</p>
-        </div>
-        <div className="rounded-2xl border border-white/70 bg-white/60 p-4 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900">
-            <Repeat className="h-4 w-4 text-white" />
-          </div>
-          <p className="mt-3 text-xl font-bold text-slate-900">{recurringCount}</p>
-          <p className="text-xs text-slate-500">Recurring</p>
         </div>
       </div>
 
