@@ -372,13 +372,36 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
   const shoppingTotal = shoppingTransactions.reduce((sum, t) => sum + t.amount, 0);
 
-  const paidTotal = billsPaidTotal + shoppingTotal;
-
   const unpaidTotal = billTransactions
     .filter(t => !t.checked)
     .reduce((sum, t) => sum + t.amount, 0);
 
   const unpaidCount = billTransactions.filter(t => !t.checked).length;
+  const billsTotal = billsPaidTotal + unpaidTotal;
+  const paidBillCount = billTransactions.length - unpaidCount;
+
+  // Spending card: what was spent last month (for the comparison line), the biggest single item,
+  // and a per-day average — over the days that have actually passed, so a month in progress isn't
+  // diluted by days that haven't happened yet (and a future month has no average at all).
+  const prevMonthDate = new Date(activeYear, activeMonth - 1, 1);
+  const lastMonthShopping = useMemo(
+    () => transactions
+      .filter(t => {
+        if (t.kind !== 'shopping') return false;
+        const d = new Date(t.date + 'T00:00:00');
+        return d.getMonth() === prevMonthDate.getMonth() && d.getFullYear() === prevMonthDate.getFullYear();
+      })
+      .reduce((sum, t) => sum + t.amount, 0),
+    [transactions, activeYear, activeMonth] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const largestSpend = shoppingTransactions.reduce((max, t) => Math.max(max, t.amount), 0);
+  const nowAbsolute = now.getFullYear() * 12 + now.getMonth();
+  const activeAbsoluteMonth = activeYear * 12 + activeMonth;
+  const daysSoFar =
+    activeAbsoluteMonth === nowAbsolute ? now.getDate()
+    : activeAbsoluteMonth < nowAbsolute ? daysInMonth(activeYear, activeMonth)
+    : 0;
+  const dailyAverage = daysSoFar > 0 ? shoppingTotal / daysSoFar : null;
 
   const categoryTotals = useMemo(() => {
     const map = new Map<string, number>();
@@ -805,41 +828,78 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         </div>
       </div>
 
-      {/* Summary card — hidden on By Category, which has its own totals and uses the room instead */}
-      {activeTab !== 'category' && (
-      <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
-        <div className="flex items-center gap-2 text-slate-700">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-white">
-            <Wallet2 className="h-4 w-4" />
-          </div>
-          <span className="text-sm font-medium">{MONTHS[activeMonth]} {activeYear}</span>
-        </div>
-        <p className="mt-4 text-4xl font-bold tracking-tight text-slate-900">{fmt(paidTotal)}</p>
-        <p className="mt-1 text-xs font-medium text-slate-500">PAID SO FAR</p>
-        <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-          <span>Bills <span className="font-semibold text-slate-700">{fmt(billsPaidTotal)}</span></span>
-          <span className="text-zinc-300">•</span>
-          <span>Spending <span className="font-semibold text-slate-700">{fmt(shoppingTotal)}</span></span>
-        </div>
+      {/* Summary card — specific to the open tab (Checklist or Spending); hidden on By Category,
+          which has its own totals and uses the room instead. Both versions share one layout and
+          height so switching tabs doesn't make the page below jump. */}
+      {activeTab !== 'category' && (() => {
+        const isSpending = activeTab === 'shopping';
+        const stats = isSpending
+          ? [
+              { label: `Item${shoppingTransactions.length !== 1 ? 's' : ''}`, value: String(shoppingTransactions.length) },
+              { label: 'Daily avg', value: dailyAverage === null ? '—' : fmt(dailyAverage) },
+              { label: 'Largest', value: largestSpend > 0 ? fmt(largestSpend) : '—' }
+            ]
+          : [
+              { label: 'Paid', value: fmt(billsPaidTotal) },
+              { label: 'Total bills', value: fmt(billsTotal) },
+              { label: `Unpaid item${unpaidCount !== 1 ? 's' : ''}`, value: String(unpaidCount) }
+            ];
+        const spendDiff = shoppingTotal - lastMonthShopping;
+        const lastMonthName = MONTHS[prevMonthDate.getMonth()].slice(0, 3);
+        return (
+          <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2 text-slate-700">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-white">
+                  <Wallet2 className="h-4 w-4" />
+                </div>
+                <span className="text-sm font-medium">{MONTHS[activeMonth]} {activeYear}</span>
+              </div>
+              <span className="rounded-full bg-slate-900/5 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                {isSpending ? 'Spending' : 'Checklist'}
+              </span>
+            </div>
+            <p className="mt-4 text-4xl font-bold tracking-tight text-slate-900">{fmt(isSpending ? shoppingTotal : unpaidTotal)}</p>
+            <p className="mt-1 text-xs font-medium text-slate-500">{isSpending ? 'SPENT THIS MONTH' : 'LEFT TO PAY'}</p>
 
-        <div className="mt-5 flex items-center gap-4 whitespace-nowrap border-t border-zinc-100 pt-4">
-          <div>
-            <p className="text-xs text-slate-500">Unpaid</p>
-            <p className="text-sm font-semibold text-slate-800">{fmt(unpaidTotal)}</p>
+            <div className="mt-2 flex h-5 items-center gap-2 text-xs">
+              {isSpending ? (
+                lastMonthShopping > 0 ? (
+                  <span className={`flex items-center gap-1 font-medium ${spendDiff > 0 ? 'text-rose-500' : spendDiff < 0 ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {spendDiff > 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : spendDiff < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : null}
+                    {spendDiff === 0 ? `Same as ${lastMonthName}` : `${fmt(Math.abs(spendDiff))} ${spendDiff > 0 ? 'more' : 'less'} than ${lastMonthName}`}
+                  </span>
+                ) : (
+                  <span className="text-slate-400">Nothing logged in {lastMonthName} to compare</span>
+                )
+              ) : billTransactions.length > 0 ? (
+                <>
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
+                      style={{ width: `${(paidBillCount / billTransactions.length) * 100}%` }}
+                    />
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap font-medium text-slate-500">
+                    {paidBillCount} of {billTransactions.length} paid
+                  </span>
+                </>
+              ) : (
+                <span className="text-slate-400">No bills yet this month</span>
+              )}
+            </div>
+
+            <div className="mt-5 flex items-center gap-4 whitespace-nowrap border-t border-zinc-100 pt-4">
+              {stats.map((st, i) => (
+                <div key={st.label} className={i > 0 ? 'border-l border-zinc-200 pl-4' : ''}>
+                  <p className="text-xs text-slate-500">{st.label}</p>
+                  <p className="text-sm font-semibold text-slate-800">{st.value}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="h-8 w-px shrink-0 bg-zinc-200" />
-          <div>
-            <p className="text-xs text-slate-500">To be paid</p>
-            <p className="text-sm font-semibold text-slate-800">{billTransactions.length}</p>
-          </div>
-          <div className="h-8 w-px shrink-0 bg-zinc-200" />
-          <div>
-            <p className="text-xs text-slate-500">Unpaid item{unpaidCount !== 1 ? 's' : ''}</p>
-            <p className="text-sm font-semibold text-slate-800">{unpaidCount}</p>
-          </div>
-        </div>
-      </div>
-      )}
+        );
+      })()}
 
       {/* View tabs + content: swipe horizontally anywhere here to switch tabs */}
       <div
