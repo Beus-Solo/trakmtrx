@@ -49,7 +49,7 @@ interface Props {
   onUpdate: (id: string, updates: Partial<Pick<Transaction, 'name' | 'category' | 'amount' | 'recurring'>>) => void;
   canEdit: boolean;
   hiddenCategories: string[];
-  onHideCategory: (category: string) => void;
+  onHideCategory: (category: string, kind: 'bill' | 'shopping') => void;
   recurringStops: Map<string, number>;
   onStopRecurring: (itemKey: string, stopAbsolute: number) => void;
 }
@@ -329,21 +329,27 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     tabSwipeIntent.current = null;
   };
 
+  // Checklist and Spending each offer only the categories used by their own items, and removing a
+  // category in one never removes it from the other — so everything here follows the kind of item
+  // the sheet is adding.
   const knownCategories = useMemo(() => {
-    const all = Array.from(new Set(transactions.map(t => t.category).filter(Boolean)));
-    return all.filter(c => !hiddenCategories.includes(c));
-  }, [transactions, hiddenCategories]);
+    const all = Array.from(new Set(
+      transactions.filter(t => (t.kind === 'shopping' ? 'shopping' : 'bill') === addKind).map(t => t.category).filter(Boolean)
+    ));
+    return all.filter(c => !hiddenCategories.includes(c) && !hiddenCategories.includes(`${addKind}::${c}`));
+  }, [transactions, hiddenCategories, addKind]);
 
-  // The most-used categories, offered as one-tap chips next to the description.
+  // The most-used categories of this kind, offered as one-tap chips next to the description.
   const quickCategories = useMemo(() => {
     const counts = new Map<string, number>();
     transactions.forEach(t => {
+      if ((t.kind === 'shopping' ? 'shopping' : 'bill') !== addKind) return;
       if (t.category) counts.set(t.category, (counts.get(t.category) ?? 0) + 1);
     });
     return [...knownCategories]
       .sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0))
       .slice(0, 4);
-  }, [transactions, knownCategories]);
+  }, [transactions, knownCategories, addKind]);
 
   const monthTransactions = useMemo(() => {
     return transactions
@@ -1503,7 +1509,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           <button
                             type="button"
                             onClick={() => {
-                              onHideCategory(c);
+                              onHideCategory(c, addKind);
                               if (category === c) setCategory('');
                             }}
                             aria-label={`Remove ${c}`}

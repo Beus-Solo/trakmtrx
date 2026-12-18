@@ -33,10 +33,14 @@ export const useHiddenCategories = (ownerId: string | null) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownerId]);
 
-  const hideCategory = async (category: string) => {
+  // Checklist and Spending keep their own category lists, so a category removed from one stays
+  // available in the other. The kind is stored as a prefix on the name (`shopping::Food`), which
+  // needs no schema change; an older entry with no prefix still hides the name in both lists.
+  const hideCategory = async (category: string, kind: 'bill' | 'shopping') => {
     if (!ownerId) return;
-    setHiddenCategories(prev => (prev.includes(category) ? prev : [...prev, category]));
-    await supabase.from('hidden_categories').insert({ user_id: ownerId, category });
+    const stored = `${kind}::${category}`;
+    setHiddenCategories(prev => (prev.includes(stored) ? prev : [...prev, stored]));
+    await supabase.from('hidden_categories').insert({ user_id: ownerId, category: stored });
   };
 
   return { hiddenCategories, hideCategory };
