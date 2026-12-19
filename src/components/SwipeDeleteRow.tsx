@@ -1,14 +1,20 @@
 import { useRef } from 'react';
 import type { CSSProperties, Key, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 const OPEN_WIDTH = 88; // how far a half-swipe parks the row, revealing the Delete button
+const EDIT_REVEAL = 96; // furthest a row can be pulled right
+const EDIT_TRIGGER = 64; // pulled this far right, letting go starts editing
 const MOVE_SLOP = 8; // movement before we decide whether the gesture is horizontal or vertical
 
 interface Props {
   key?: Key;
   children: ReactNode;
   onDelete: () => void;
+  /** Swiping right and letting go calls this (and the row springs back). */
+  onEdit?: () => void;
+  /** Ignore swipes, e.g. while the row is being edited. */
+  locked?: boolean;
   disabled?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -20,10 +26,11 @@ interface Props {
  * The page's tab-swipe listens on a parent, so the row claims its own pointer-down to keep a row
  * swipe from also flipping tabs. Vertical scrolling and taps on inputs inside are left alone.
  */
-export default function SwipeDeleteRow({ children, onDelete, disabled, className = '', style }: Props) {
+export default function SwipeDeleteRow({ children, onDelete, onEdit, locked, disabled, className = '', style }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLDivElement>(null);
+  const editRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ x: number; y: number; base: number; intent: 'h' | 'v' | null; id: number } | null>(null);
   const offset = useRef(0);
   const dragged = useRef(false);
@@ -39,8 +46,14 @@ export default function SwipeDeleteRow({ children, onDelete, disabled, className
     content.style.transition = t;
     content.style.transform = x === 0 ? '' : `translateX(${x}px)`;
     action.style.transition = animate ? 'width 220ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-    action.style.width = `${-x}px`;
-    action.style.visibility = x === 0 && !animate ? 'hidden' : 'visible';
+    action.style.width = `${Math.max(-x, 0)}px`;
+    action.style.visibility = x >= 0 && !animate ? 'hidden' : 'visible';
+    const edit = editRef.current;
+    if (edit) {
+      edit.style.transition = animate ? 'width 220ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      edit.style.width = `${Math.max(x, 0)}px`;
+      edit.style.visibility = x <= 0 && !animate ? 'hidden' : 'visible';
+    }
   };
 
   const fullWidth = () => wrapRef.current?.offsetWidth ?? 320;
@@ -52,6 +65,8 @@ export default function SwipeDeleteRow({ children, onDelete, disabled, className
 
   const onPointerDown = (e: ReactPointerEvent) => {
     e.stopPropagation();
+    dragged.current = false;
+    if (locked) return;
     gesture.current = { x: e.clientX, y: e.clientY, base: offset.current, intent: null, id: e.pointerId };
     dragged.current = false;
   };
@@ -67,7 +82,7 @@ export default function SwipeDeleteRow({ children, onDelete, disabled, className
     }
     if (g.intent !== 'h') return;
     dragged.current = true;
-    apply(Math.max(-fullWidth(), Math.min(0, g.base + dx)), false);
+    apply(Math.max(-fullWidth(), Math.min(onEdit ? EDIT_REVEAL : 0, g.base + dx)), false);
   };
 
   const onPointerEnd = (e: ReactPointerEvent) => {
@@ -76,7 +91,11 @@ export default function SwipeDeleteRow({ children, onDelete, disabled, className
     if (!g || g.intent !== 'h') return;
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     const x = offset.current;
-    if (x < -fullWidth() * 0.55) finishDelete();
+    if (x > EDIT_TRIGGER && onEdit) {
+      apply(0, true);
+      navigator.vibrate?.(10);
+      onEdit();
+    } else if (x < -fullWidth() * 0.55) finishDelete();
     else if (x < -OPEN_WIDTH / 2) apply(-OPEN_WIDTH, true);
     else apply(0, true);
   };
@@ -91,6 +110,11 @@ export default function SwipeDeleteRow({ children, onDelete, disabled, className
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
     >
+      <div ref={editRef} className="absolute inset-y-0 left-0 overflow-hidden bg-slate-700" style={{ width: 0, visibility: 'hidden' }}>
+        <div className="absolute inset-y-0 left-0 flex items-center justify-center gap-1.5 text-xs font-semibold text-white" style={{ width: OPEN_WIDTH }}>
+          <Pencil className="h-4 w-4" /> Edit
+        </div>
+      </div>
       <div ref={actionRef} className="absolute inset-y-0 right-0 overflow-hidden bg-red-500" style={{ width: 0, visibility: 'hidden' }}>
         <button
           type="button"

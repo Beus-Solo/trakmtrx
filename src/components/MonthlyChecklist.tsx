@@ -952,6 +952,16 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     );
   };
 
+  // Swiping a Spending row right edits its name and amount; nothing is editable by just tapping it.
+  const [editingSpendId, setEditingSpendId] = useState<string | null>(null);
+  const [spendDraft, setSpendDraft] = useState({ name: '', amount: '' });
+  const saveSpendEdit = (id: string) => {
+    const name = spendDraft.name.trim();
+    const amount = parseFloat(spendDraft.amount);
+    onUpdate(id, { ...(name ? { name } : {}), amount: Number.isFinite(amount) ? amount : 0 });
+    setEditingSpendId(null);
+  };
+
   // Opens the add sheet for one kind of item: a bill from the Checklist tab, an expense from Spending.
   const openAddSheet = (kind: 'bill' | 'shopping') => {
     const isShopping = kind === 'shopping';
@@ -1416,42 +1426,50 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   <SwipeDeleteRow
                     key={t.id}
                     disabled={!canEdit}
+                    locked={editingSpendId === t.id}
                     onDelete={() => onDelete(t.id)}
+                    onEdit={() => { setSpendDraft({ name: t.name, amount: String(t.amount) }); setEditingSpendId(t.id); }}
                     className="animate-rise-in"
                     style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
-                  <div className="flex items-center gap-2.5 px-4 py-3">
-                    <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
-
-                    <div className="min-w-0 flex-1">
-                      {canEdit ? (
-                        <input
-                          defaultValue={t.name}
-                          onBlur={(e) => onUpdate(t.id, { name: e.target.value })}
-                          className="w-full border-none bg-transparent p-0 text-base font-medium text-slate-800 outline-none sm:text-sm"
-                        />
-                      ) : (
-                        <p className="truncate text-sm font-medium text-slate-800">{t.name}</p>
-                      )}
+                  {editingSpendId === t.id ? (
+                    <div className="flex items-center gap-2.5 bg-slate-50 px-4 py-2.5">
+                      <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
+                      <input
+                        autoFocus
+                        value={spendDraft.name}
+                        onChange={(e) => setSpendDraft(d => ({ ...d, name: e.target.value }))}
+                        onKeyDown={(e) => { if (e.key === 'Enter') saveSpendEdit(t.id); if (e.key === 'Escape') setEditingSpendId(null); }}
+                        aria-label="Name"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-base font-medium text-slate-800 outline-none focus:border-slate-400 sm:text-sm"
+                      />
+                      <input
+                        value={spendDraft.amount}
+                        onChange={(e) => setSpendDraft(d => ({ ...d, amount: e.target.value }))}
+                        onKeyDown={(e) => { if (e.key === 'Enter') saveSpendEdit(t.id); if (e.key === 'Escape') setEditingSpendId(null); }}
+                        inputMode="decimal"
+                        aria-label="Amount"
+                        className="w-20 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-right text-base font-semibold text-slate-800 outline-none focus:border-slate-400 sm:text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => saveSpendEdit(t.id)}
+                        aria-label="Save changes"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white"
+                      >
+                        <Check className="h-4 w-4" />
+                      </button>
                     </div>
-
+                  ) : (
+                  <div className="flex select-none items-center gap-2.5 px-4 py-3">
+                    <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
+                    <p className="min-w-0 flex-1 truncate text-base font-medium text-slate-800 sm:text-sm">{t.name}</p>
                     <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium sm:inline-flex ${c.chip}`}>
                       {t.category}
                     </span>
-
-                    {canEdit ? (
-                      <input
-                        type="number"
-                        step="0.01"
-                        defaultValue={t.amount}
-                        onBlur={(e) => onUpdate(t.id, { amount: parseFloat(e.target.value) || 0 })}
-                        className="w-16 shrink-0 border-none bg-transparent text-right text-base font-semibold text-slate-800 outline-none sm:text-sm"
-                      />
-                    ) : (
-                      <span className="shrink-0 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
-                    )}
-
+                    <span className="shrink-0 text-base font-semibold text-slate-800 sm:text-sm">{fmt(t.amount)}</span>
                   </div>
+                  )}
                   </SwipeDeleteRow>
                 );
               })}
