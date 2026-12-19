@@ -4,6 +4,7 @@ import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import type { CustomCategory } from '../hooks/useCustomCategories';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
+import { getThemeColor, setThemeColor } from '../lib/themeColor';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -240,6 +241,38 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const [recurring, setRecurring] = useState(false);
   const [sheetMode, setSheetMode] = useState<'category' | 'keypad'>('category');
   const [addKind, setAddKind] = useState<'bill' | 'shopping'>('bill');
+
+  // The iPhone's status bar strip takes its colour from the top of the page *behind* any full-screen
+  // sheet, not from the sheet — so with a light page underneath it stayed pale above the dark
+  // Spending sheet. Once the sheet has slid up and covers the page, the page behind it goes dark
+  // (and theme-color with it), then everything is put back the moment the sheet starts to close,
+  // so the strip follows the sheet instead of clashing with it.
+  useEffect(() => {
+    if (!(showAddModal && addKind === 'shopping' && !sheetClosing)) return;
+    const dark = '#18181b';
+    const html = document.documentElement;
+    const body = document.body;
+    const page = document.getElementById('root')?.firstElementChild as HTMLElement | null;
+    const before = {
+      html: html.style.backgroundColor,
+      body: body.style.backgroundColor,
+      page: page?.style.backgroundColor ?? '',
+      theme: getThemeColor()
+    };
+    const timer = window.setTimeout(() => {
+      html.style.backgroundColor = dark;
+      body.style.backgroundColor = dark;
+      if (page) page.style.backgroundColor = dark;
+      setThemeColor(dark);
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      html.style.backgroundColor = before.html;
+      body.style.backgroundColor = before.body;
+      if (page) page.style.backgroundColor = before.page;
+      if (before.theme !== undefined) setThemeColor(before.theme);
+    };
+  }, [showAddModal, addKind, sheetClosing]);
   const [showCategoryInput, setShowCategoryInput] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [editingCategories, setEditingCategories] = useState(false);
