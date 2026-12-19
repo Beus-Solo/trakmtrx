@@ -1282,7 +1282,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         className="flex flex-1 flex-col space-y-5"
       >
       <div
-        className="overflow-hidden transition-[height] duration-300 ease-out"
+        className={`transition-[height] duration-300 ease-out ${tabContentHeight !== undefined ? 'overflow-hidden' : ''}`}
         style={{ height: tabContentHeight }}
       >
       <div key={activeTab} ref={tabContentRef} className={tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}>
@@ -1425,7 +1425,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       {isOpen && (
                         <div className="mt-2.5 space-y-1.5">
                           {items.map(t => (
-                            <div key={t.id} className="flex items-center justify-between gap-2 glass rounded-xl px-3 py-2 text-xs text-slate-600">
+                            <div key={t.id} className="flex items-center justify-between gap-2 glass-item rounded-xl px-3 py-2 text-xs text-slate-600">
                               <span className="flex min-w-0 items-center gap-1.5">
                                 {categoryView === 'bill' ? (
                                   t.checked ? (
@@ -1469,7 +1469,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     locked={editingRowId === t.id}
                     onDelete={() => onDelete(t.id)}
                     onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
-                    className="animate-rise-in glass rounded-2xl"
+                    className="animate-rise-in glass-item rounded-2xl"
                     style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
                   {editingRowId === t.id ? (
@@ -1512,7 +1512,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       locked={editingRowId === t.id}
                       onDelete={() => handleDeleteBillItem(t)}
                       onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
-                      className="glass rounded-2xl"
+                      className="glass-item rounded-2xl"
                     >
                     {editingRowId === t.id ? renderRowEditor(t) : (
                     <div
@@ -1598,14 +1598,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               })}
 
               {checkedItems.length > 0 && (
-                <div className="glass divide-y divide-white/40 overflow-hidden rounded-2xl">
+                <div className="glass divide-y divide-white/40 rounded-2xl">
                   {checkedItems.map(t => {
                     const c = colorFor(t.category);
                     const trend = itemTrend(t);
                     const badge = trend.lastMonth ?? trend.lastYear;
                     const isTrendOpen = expandedTrendId === t.id;
                     return (
-                      <div key={t.id}>
+                      <div key={t.id} className="overflow-hidden first:rounded-t-2xl last:rounded-b-2xl">
                         <SwipeDeleteRow
                           disabled={!canEdit}
                           locked={editingRowId === t.id}
@@ -1713,7 +1713,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             Hold or double-tap {activeTab === 'shopping' ? 'Spending' : 'Checklist'} to add
           </p>
         )}
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass p-1 text-sm font-medium">
+        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-liquid p-1 text-sm font-medium">
         <div className="relative flex min-w-0 flex-1 gap-1">
           <div
             aria-hidden

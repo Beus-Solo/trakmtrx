@@ -125,19 +125,77 @@
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* ---- Glass: frosted panels over a soft coloured light ---- */
-.glass {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.36));
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+/* ---- Glass: frosted panels over a soft coloured light ----
+   Three tiers, so the expensive effects only go where they are seen:
+   .glass       big panels and the dock: blur + saturate, a lit gradient rim, layered shadows, grain, and a
+                specular highlight that follows the finger (set by src/lib/glass.ts via --mx / --my / --spec)
+   .glass-item  list cards: blur and rim only, cheap enough for long lists
+   .glass-soft  small chips and buttons: light fill and blur
+   .glass-liquid  on top of .glass, Chromium only: the backdrop bends at the rim (displacement map) */
+@property --spec { syntax: '<number>'; inherits: false; initial-value: 0; }
+.glass, .glass-item {
+  position: relative;
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.5)), transparent 65%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.34));
+  -webkit-backdrop-filter: blur(20px) saturate(1.7) brightness(1.04);
+  backdrop-filter: blur(20px) saturate(1.7) brightness(1.04);
+  box-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 6px 14px rgba(15, 23, 42, 0.05),
+    0 18px 40px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 18px rgba(255, 255, 255, 0.25);
+  transition: --spec 260ms ease;
+}
+.glass-item {
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
+  box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+/* The lit rim: a 1px gradient edge, bright where light hits (top left, bottom right) and faint between. */
+.glass::before, .glass-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.12) 38%, rgba(255, 255, 255, 0.06) 62%, rgba(255, 255, 255, 0.7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Fine grain, which hides gradient banding behind the blur and makes the surface feel physical. */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 .glass-soft {
   background: rgba(255, 255, 255, 0.45);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
   border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+/* Chromium only (Safari ignores url() filters in backdrop-filter): refract the backdrop at the rim. */
+.has-glass-refraction .glass-liquid {
+  -webkit-backdrop-filter: url(#liquid-glass) blur(6px) saturate(1.8);
+  backdrop-filter: url(#liquid-glass) blur(6px) saturate(1.8);
+}
+/* No backdrop-filter, or the user asked for less transparency: a solid, still-lit panel with legible text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass, .glass-item, .glass-soft { background: rgba(255, 255, 255, 0.9); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-item, .glass-soft { background: rgba(255, 255, 255, 0.92); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass::after { display: none; }
 }
 
 /* ---- Ambient light: three soft colour pools behind the glass that change with the tab ----
