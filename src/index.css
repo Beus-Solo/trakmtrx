@@ -242,9 +242,9 @@
 .glass-dock {
   background:
     radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.5)), transparent 65%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.26));
-  -webkit-backdrop-filter: blur(22px) saturate(1.9);
-  backdrop-filter: blur(22px) saturate(1.9);
+    linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  -webkit-backdrop-filter: blur(6px) saturate(1.5);
+  backdrop-filter: blur(6px) saturate(1.5);
 }
 /* Chromium only (Safari ignores url() filters in backdrop-filter): refract the backdrop at the rim. */
 .has-glass-refraction .glass-liquid {
@@ -305,8 +305,8 @@
     inset 0 -6px 12px rgba(15, 23, 42, 0.06),
     0 6px 18px rgba(15, 23, 42, 0.14);
 }
-/* While it travels the bubble grows a little; at rest it is the same clear glass, just at normal size. */
-.tab-lens[data-moving='true'] .tab-lens-face { scale: var(--lens-sx, 1.07) 1.14; }
+/* Same size as the tab at rest and while travelling; it only stretches a touch sideways when dragged fast. */
+.tab-lens[data-moving='true'] .tab-lens-face { scale: var(--lens-sx, 1) 1; }
 .tab-lens[data-moving='true'] .tab-lens-glass { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 -6px 12px rgba(15, 23, 42, 0.06), 0 10px 24px rgba(15, 23, 42, 0.18); }
 @media (prefers-reduced-motion: reduce) {
   .tab-lens, .tab-lens-face, .tab-lens-dark, .tab-lens-glass { transition-duration: 0ms !important; }
