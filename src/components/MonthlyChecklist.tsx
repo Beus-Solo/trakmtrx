@@ -1040,6 +1040,86 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     setHoldingTab(null);
   };
 
+  // The tab bar's highlight is a lens: tap a tab and it slides over; press and drag along the bar and it
+  // follows your finger, then settles on the nearest tab. While it travels it shows as clear glass.
+  const lensRef = useRef<HTMLDivElement>(null);
+  const tabBarRef = useRef<HTMLDivElement>(null);
+  const [lensMoving, setLensMoving] = useState(false);
+  const lensTimer = useRef<number | undefined>(undefined);
+  const lensDrag = useRef<{ x: number; id: number; active: boolean; lastX: number } | null>(null);
+  const firstTabRender = useRef(true);
+  const lensJustDragged = useRef(false);
+
+  useEffect(() => {
+    if (firstTabRender.current) { firstTabRender.current = false; return; }
+    setLensMoving(true);
+    window.clearTimeout(lensTimer.current);
+    lensTimer.current = window.setTimeout(() => setLensMoving(false), 480);
+    return () => window.clearTimeout(lensTimer.current);
+  }, [activeTab]);
+
+  const lensPointerDown = (e: ReactPointerEvent) => {
+    lensDrag.current = { x: e.clientX, id: e.pointerId, active: false, lastX: e.clientX };
+  };
+  const lensPointerMove = (e: ReactPointerEvent) => {
+    const d = lensDrag.current;
+    const bar = tabBarRef.current;
+    const lens = lensRef.current;
+    if (!d || d.id !== e.pointerId || !bar || !lens) return;
+    if (!d.active) {
+      if (Math.abs(e.clientX - d.x) < 8) return;
+      d.active = true;
+      cancelTabHold();
+      bar.setPointerCapture?.(e.pointerId);
+      window.clearTimeout(lensTimer.current);
+      setLensMoving(true);
+      lens.dataset.dragging = 'true';
+    }
+    const rect = bar.getBoundingClientRect();
+    const buttons = TAB_ORDER.map(k => tabButtonRefs.current[k]).filter(Boolean) as HTMLButtonElement[];
+    if (buttons.length === 0) return;
+    const width = tabIndicator.width;
+    const pad = width * 0.1; // keep the stretched bubble inside the bar
+    const minLeft = buttons[0].offsetLeft + pad;
+    const maxLeft = buttons[buttons.length - 1].offsetLeft + buttons[buttons.length - 1].offsetWidth - width - pad;
+    const left = Math.max(minLeft, Math.min(maxLeft, e.clientX - rect.left - width / 2));
+    lens.style.transform = `translateX(${left}px)`;
+    // Stretch the bubble a little when it is moving fast.
+    const v = Math.abs(e.clientX - d.lastX);
+    lens.style.setProperty('--lens-sx', String(Math.min(1.08 + v * 0.015, 1.2)));
+    d.lastX = e.clientX;
+  };
+  const lensPointerEnd = (e: ReactPointerEvent) => {
+    const d = lensDrag.current;
+    lensDrag.current = null;
+    const bar = tabBarRef.current;
+    const lens = lensRef.current;
+    if (!d || !d.active || !bar || !lens) return;
+    if (bar.hasPointerCapture?.(e.pointerId)) bar.releasePointerCapture(e.pointerId);
+    // Settle on whichever tab the lens is mostly over.
+    const rect = bar.getBoundingClientRect();
+    const center = e.clientX - rect.left;
+    let best: TabKey = activeTab;
+    let bestDist = Infinity;
+    TAB_ORDER.forEach(k => {
+      const b = tabButtonRefs.current[k];
+      if (!b) return;
+      const dist = Math.abs(b.offsetLeft + b.offsetWidth / 2 - center);
+      if (dist < bestDist) { bestDist = dist; best = k; }
+    });
+    delete lens.dataset.dragging;
+    lens.style.removeProperty('--lens-sx');
+    const target = tabButtonRefs.current[best];
+    if (target) {
+      lens.style.transform = `translateX(${target.offsetLeft}px)`;
+      lens.style.width = `${target.offsetWidth}px`;
+    }
+    lensJustDragged.current = true;
+    window.setTimeout(() => { lensJustDragged.current = false; }, 60);
+    changeTab(best);
+    window.clearTimeout(lensTimer.current);
+    lensTimer.current = window.setTimeout(() => setLensMoving(false), 480);
+  };
   const tabGestureProps = (tab: TabKey) => ({
     onPointerDown: (e: ReactPointerEvent) => {
       if (!actionForTab(tab)) return;
@@ -1065,6 +1145,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     onPointerLeave: cancelTabHold,
     onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
     onClick: () => {
+      if (lensJustDragged.current) return;
       if (tabHold.current?.fired) {
         tabHold.current = null;
         return;
@@ -1720,17 +1801,29 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </p>
         )}
         <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-liquid p-1 text-sm font-medium">
-        <div className="relative flex min-w-0 flex-1 gap-1">
+        <div
+          ref={tabBarRef}
+          className="relative flex min-w-0 flex-1 gap-1"
+          style={{ touchAction: 'none' }}
+          onPointerDown={lensPointerDown}
+          onPointerMove={lensPointerMove}
+          onPointerUp={lensPointerEnd}
+          onPointerCancel={lensPointerEnd}
+        >
           <div
+            ref={lensRef}
             aria-hidden
-            className="absolute inset-y-1 rounded-full bg-slate-900 shadow-sm transition-[transform,width] duration-300 ease-out"
+            data-moving={lensMoving}
+            className="tab-lens absolute inset-y-1"
             style={{ width: tabIndicator.width, transform: `translateX(${tabIndicator.left}px)` }}
-          />
+          >
+            <span className="tab-lens-face absolute inset-0 rounded-full" />
+          </div>
           <button
             ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
             {...tabGestureProps('checklist')}
             className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
-              activeTab === 'checklist' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'checklist' ? (lensMoving ? 'text-slate-900' : 'text-white') : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'checklist' ? 'scale-95' : ''}`}
           >
             Checklist
@@ -1739,7 +1832,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ref={(el) => { tabButtonRefs.current.shopping = el ?? undefined; }}
             {...tabGestureProps('shopping')}
             className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
-              activeTab === 'shopping' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'shopping' ? (lensMoving ? 'text-slate-900' : 'text-white') : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'shopping' ? 'scale-95' : ''}`}
           >
             Spending
@@ -1748,7 +1841,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
             {...tabGestureProps('category')}
             className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
-              activeTab === 'category' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'category' ? (lensMoving ? 'text-slate-900' : 'text-white') : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'category' ? 'scale-95' : ''}`}
           >
             By Category
