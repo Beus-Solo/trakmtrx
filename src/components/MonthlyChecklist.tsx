@@ -206,7 +206,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // The bar narrows and widens as the add / export button joins it, so follow its size too.
+    const bar = tabButtonRefs.current[activeTab]?.parentElement;
+    const observer = bar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    if (bar) observer?.observe(bar);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, [activeTab]);
 
   const [showAddModal, setShowAddModal] = useState(false);
@@ -946,7 +953,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   };
 
   return (
-    <div className="flex flex-1 flex-col space-y-5 pb-24">
+    <div className="flex flex-1 flex-col space-y-5 pb-28">
       {/* Year switcher */}
       <div className="flex items-center justify-center gap-3">
         <button
@@ -1149,42 +1156,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         onPointerCancel={() => { tabTouchStart.current = null; tabSwipeIntent.current = null; }}
         className="flex flex-1 flex-col space-y-5"
       >
-      {/* View tabs */}
-      <div className="relative flex gap-1 rounded-full bg-white/70 p-1 text-sm font-medium backdrop-blur-md">
-        <div
-          aria-hidden
-          className="absolute inset-y-1 rounded-full bg-slate-900 shadow-sm transition-[transform,width] duration-300 ease-out"
-          style={{ width: tabIndicator.width, transform: `translateX(${tabIndicator.left}px)` }}
-        />
-        <button
-          ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
-          onClick={() => changeTab('checklist')}
-          className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-1.5 transition-colors duration-300 ${
-            activeTab === 'checklist' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          Checklist
-        </button>
-        <button
-          ref={(el) => { tabButtonRefs.current.shopping = el ?? undefined; }}
-          onClick={() => changeTab('shopping')}
-          className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-1.5 transition-colors duration-300 ${
-            activeTab === 'shopping' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          Spending
-        </button>
-        <button
-          ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
-          onClick={() => changeTab('category')}
-          className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-1.5 transition-colors duration-300 ${
-            activeTab === 'category' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
-          }`}
-        >
-          By Category
-        </button>
-      </div>
-
       <div
         className="overflow-hidden transition-[height] duration-300 ease-out"
         style={{ height: tabContentHeight }}
@@ -1659,38 +1630,73 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
       </div>
 
-      {/* Floating add button */}
-      {canEdit && activeTab !== 'category' && (
-        <button
-          onClick={() => {
-            const isShopping = activeTab === 'shopping';
-            setAddKind(isShopping ? 'shopping' : 'bill');
-            setShopDate(isShopping ? toDateStr(activeYear, activeMonth, Math.min(now.getDate(), 28)) : '');
-            setSheetMode(isShopping ? 'keypad' : 'category');
-            setShowCategoryInput(false);
-            setNewCategory('');
-            setEditingCategories(false);
-            setDescriptionFocused(false);
-            setSheetClosing(false);
-            setShowAddModal(true);
-          }}
-          aria-label={activeTab === 'shopping' ? 'Add shopping expense' : 'Add expense'}
-          className="fixed bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 transition-transform hover:bg-slate-800 motion-safe:active:scale-90"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-      )}
-
-      {/* Floating export button */}
-      {activeTab === 'category' && categoryTotals.length > 0 && (
-        <button
-          onClick={openExportModal}
-          aria-label="Export spending report"
-          className="fixed bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 transition-transform hover:bg-slate-800 motion-safe:active:scale-90"
-        >
-          <Download className="h-6 w-6" />
-        </button>
-      )}
+      {/* Floating dock: the tabs, with the add / export button joined on at the right */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-8" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
+        <div className="pointer-events-auto mx-auto flex w-full max-w-3xl items-center">
+      {/* Floating tab bar */}
+        <div className="relative flex min-w-0 flex-1 gap-1 rounded-full border border-white/90 bg-white/85 p-1 text-sm font-medium shadow-[0_6px_22px_rgba(15,23,42,0.07),0_1px_3px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+          <div
+            aria-hidden
+            className="absolute inset-y-1 rounded-full bg-slate-900 shadow-sm transition-[transform,width] duration-300 ease-out"
+            style={{ width: tabIndicator.width, transform: `translateX(${tabIndicator.left}px)` }}
+          />
+          <button
+            ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
+            onClick={() => changeTab('checklist')}
+            className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-2.5 transition-colors duration-300 ${
+              activeTab === 'checklist' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Checklist
+          </button>
+          <button
+            ref={(el) => { tabButtonRefs.current.shopping = el ?? undefined; }}
+            onClick={() => changeTab('shopping')}
+            className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-2.5 transition-colors duration-300 ${
+              activeTab === 'shopping' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Spending
+          </button>
+          <button
+            ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
+            onClick={() => changeTab('category')}
+            className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-2.5 transition-colors duration-300 ${
+              activeTab === 'category' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            By Category
+          </button>
+        </div>
+          {(() => {
+            const showAdd = canEdit && activeTab !== 'category';
+            const showExport = activeTab === 'category' && categoryTotals.length > 0;
+            const show = showAdd || showExport;
+            return (
+              <button
+                tabIndex={show ? 0 : -1}
+                aria-hidden={!show}
+                onClick={showExport ? openExportModal : () => {
+                  const isShopping = activeTab === 'shopping';
+                  setAddKind(isShopping ? 'shopping' : 'bill');
+                  setShopDate(isShopping ? toDateStr(activeYear, activeMonth, Math.min(now.getDate(), 28)) : '');
+                  setSheetMode(isShopping ? 'keypad' : 'category');
+                  setShowCategoryInput(false);
+                  setNewCategory('');
+                  setEditingCategories(false);
+                  setDescriptionFocused(false);
+                  setSheetClosing(false);
+                  setShowAddModal(true);
+                }}
+                aria-label={showExport ? 'Export spending report' : activeTab === 'shopping' ? 'Add shopping expense' : 'Add expense'}
+                className={`flex h-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-white shadow-[0_6px_22px_rgba(15,23,42,0.12)] transition-[width,opacity,transform] duration-300 ease-out hover:bg-slate-800 motion-safe:active:scale-90 ${show ? 'ml-2 w-12 opacity-100' : 'pointer-events-none ml-0 w-0 scale-50 opacity-0'}`}
+              >
+                {showExport ? <Download className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+              </button>
+            );
+          })()}
+        </div>
+      </div>
 
       {/* Add item bottom sheet */}
       {canEdit && showAddModal && (
