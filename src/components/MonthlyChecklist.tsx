@@ -3,6 +3,7 @@ import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X,
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import type { CustomCategory } from '../hooks/useCustomCategories';
+import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -132,7 +133,14 @@ function RingProgress({ pct, over, size = 108, stroke = 10 }: { pct: number; ove
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, pct));
-  const offset = circumference * (1 - clamped / 100);
+  // Starts empty and fills on the next frame, so the ring sweeps round to its value (and sweeps
+  // again to a new one when the comparison changes) instead of just appearing.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setDrawn(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const offset = circumference * (1 - (drawn ? clamped : 0) / 100);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0 -rotate-90">
       <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-slate-100" />
@@ -146,7 +154,7 @@ function RingProgress({ pct, over, size = 108, stroke = 10 }: { pct: number; ove
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
-        className={over ? 'text-rose-400' : 'text-emerald-400'}
+        className={`motion-safe:transition-[stroke-dashoffset] motion-safe:duration-700 motion-safe:ease-out ${over ? 'text-rose-400' : 'text-emerald-400'}`}
       />
     </svg>
   );
@@ -201,6 +209,30 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   }, [activeTab]);
 
   const [showAddModal, setShowAddModal] = useState(false);
+  // The Add sheet slides away before it unmounts, so closing it is a short animation rather than a cut.
+  const [sheetClosing, setSheetClosing] = useState(false);
+  // The item just ticked (or unticked): its checkbox pops once, rather than every checked row
+  // popping whenever the list is drawn.
+  const [popId, setPopId] = useState<string | null>(null);
+  const toggleItem = (id: string) => {
+    setPopId(id);
+    window.setTimeout(() => setPopId(current => (current === id ? null : current)), 500);
+    onToggleChecked(id);
+  };
+  const closeAddSheet = (afterClose?: () => void) => {
+    if (sheetClosing) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShowAddModal(false);
+      afterClose?.();
+      return;
+    }
+    setSheetClosing(true);
+    window.setTimeout(() => {
+      setShowAddModal(false);
+      setSheetClosing(false);
+      afterClose?.();
+    }, 240);
+  };
   const [shopDate, setShopDate] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
@@ -440,6 +472,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       .filter(t => t.kind === 'shopping' && t.date >= from && t.date <= to)
       .reduce((sum, t) => sum + t.amount, 0);
   })();
+  const summaryValue = useAnimatedNumber(activeTab === 'shopping' ? shoppingTotal : unpaidTotal);
   const largestSpend = shoppingTransactions.reduce((max, t) => Math.max(max, t.amount), 0);
   const nowAbsolute = now.getFullYear() * 12 + now.getMonth();
   const activeAbsoluteMonth = activeYear * 12 + activeMonth;
@@ -793,17 +826,18 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       recurring: isShopping ? false : recurring,
       note: ''
     });
-    setName('');
-    setCategory('');
-    setAmount('');
-    setRecurring(false);
-    setShopDate('');
-    setSheetMode('category');
-    setShowCategoryInput(false);
-    setNewCategory('');
-    setEditingCategories(false);
-    setDescriptionFocused(false);
-    setShowAddModal(false);
+    closeAddSheet(() => {
+      setName('');
+      setCategory('');
+      setAmount('');
+      setRecurring(false);
+      setShopDate('');
+      setSheetMode('category');
+      setShowCategoryInput(false);
+      setNewCategory('');
+      setEditingCategories(false);
+      setDescriptionFocused(false);
+    });
   };
 
   const goToPrevYear = () => setActiveYear(y => y - 1);
@@ -1053,7 +1087,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 {isSpending ? 'Spending' : 'Checklist'}
               </span>
             </div>
-            <p className="mt-4 text-4xl font-bold tracking-tight text-slate-900">{fmt(isSpending ? shoppingTotal : unpaidTotal)}</p>
+            <p className="mt-4 text-4xl font-bold tracking-tight text-slate-900">{fmt(summaryValue)}</p>
             <p className="mt-1 text-xs font-medium text-slate-500">{isSpending ? 'SPENT THIS MONTH' : 'LEFT TO PAY'}</p>
 
             <div className="mt-2 flex h-5 items-center gap-2 text-xs">
@@ -1070,7 +1104,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 <>
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
+                      className="animate-bar-grow h-full rounded-full bg-emerald-500 transition-[width] duration-300"
                       style={{ width: `${(paidBillCount / billTransactions.length) * 100}%` }}
                     />
                   </div>
@@ -1245,7 +1279,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               </div>
             ) : (
               <div className="space-y-4">
-                {viewTotals.map(([cat, amt]) => {
+                {viewTotals.map(([cat, amt], i) => {
                   const pct = viewTotal > 0 ? (amt / viewTotal) * 100 : 0;
                   const c = colorFor(cat);
                   const isOpen = expandedCategory === cat;
@@ -1254,7 +1288,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   const changePct = prevAmt > 0 ? ((amt - prevAmt) / prevAmt) * 100 : null;
                   const isNew = prevAmt === 0 && amt > 0;
                   return (
-                    <div key={cat}>
+                    <div key={cat} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 45}ms`, animationDuration: '420ms' }}>
                       <button
                         type="button"
                         onClick={() => setExpandedCategory(isOpen ? null : cat)}
@@ -1288,7 +1322,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         </span>
                       </button>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div className={`h-full rounded-full ${c.bar}`} style={{ width: `${pct}%` }} />
+                        <div className={`animate-bar-grow h-full rounded-full ${c.bar}`} style={{ width: `${pct}%`, animationDelay: `${Math.min(i, 8) * 45}ms` }} />
                       </div>
                       {isOpen && (
                         <div className="mt-2.5 space-y-1.5 border-l-2 border-slate-100 pl-3">
@@ -1328,10 +1362,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             </div>
           ) : (
             <div className="divide-y divide-white/40 overflow-hidden rounded-3xl border border-white/70 bg-white/60 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
-              {shoppingTransactions.map(t => {
+              {shoppingTransactions.map((t, i) => {
                 const c = colorFor(t.category);
                 return (
-                  <div key={t.id} className="flex items-center gap-2.5 px-4 py-3">
+                  <div
+                    key={t.id}
+                    className="animate-rise-in flex items-center gap-2.5 px-4 py-3"
+                    style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
+                  >
                     <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
 
                     <div className="min-w-0 flex-1">
@@ -1385,13 +1423,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             </div>
           ) : (
             <>
-              {uncheckedItems.map(t => {
+              {uncheckedItems.map((t, i) => {
                 const c = colorFor(t.category);
                 const trend = itemTrend(t);
                 const badge = trend.lastMonth ?? trend.lastYear;
                 const isTrendOpen = expandedTrendId === t.id;
                 return (
-                  <div key={t.id}>
+                  <div key={t.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}>
                     <div
                       onClick={() => badge && setExpandedTrendId(isTrendOpen ? null : t.id)}
                       role={badge ? 'button' : undefined}
@@ -1407,10 +1445,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       className={`flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-sm ${badge ? 'cursor-pointer' : ''}`}
                     >
                       <button
-                        onClick={(e) => { e.stopPropagation(); canEdit && onToggleChecked(t.id); }}
+                        onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
                         disabled={!canEdit}
                         aria-label="Mark as paid"
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-white ${!canEdit ? 'cursor-default' : ''}`}
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-white ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
                       />
 
                       <div className="min-w-0 flex-1">
@@ -1537,10 +1575,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           className={`flex items-center gap-2.5 px-3 py-2 opacity-60 ${badge ? 'cursor-pointer' : ''}`}
                         >
                           <button
-                            onClick={(e) => { e.stopPropagation(); canEdit && onToggleChecked(t.id); }}
+                            onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
                             disabled={!canEdit}
                             aria-label="Mark as unpaid"
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-slate-900 ${!canEdit ? 'cursor-default' : ''}`}
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-slate-900 ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
                           >
                             <Check className="h-2.5 w-2.5 text-white" />
                           </button>
@@ -1633,10 +1671,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             setNewCategory('');
             setEditingCategories(false);
             setDescriptionFocused(false);
+            setSheetClosing(false);
             setShowAddModal(true);
           }}
           aria-label={activeTab === 'shopping' ? 'Add shopping expense' : 'Add expense'}
-          className="fixed bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 hover:bg-slate-800"
+          className="fixed bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 transition-transform hover:bg-slate-800 motion-safe:active:scale-90"
         >
           <Plus className="h-6 w-6" />
         </button>
@@ -1647,7 +1686,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         <button
           onClick={openExportModal}
           aria-label="Export spending report"
-          className="fixed bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 hover:bg-slate-800"
+          className="fixed bottom-6 left-1/2 flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 transition-transform hover:bg-slate-800 motion-safe:active:scale-90"
         >
           <Download className="h-6 w-6" />
         </button>
@@ -1660,7 +1699,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               keyboard-aware positioning below, so a transient mismatch between visualViewport
               height/top while the keyboard animates can never leave a gap of undimmed page
               showing through — any such gap shows this translucent blur, never raw page content. */}
-          <div className="fixed inset-0 z-20 bg-white/10 backdrop-blur-md" onClick={() => setShowAddModal(false)} />
+          <div
+            className={`fixed inset-0 z-20 bg-white/10 backdrop-blur-md ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+            onClick={() => closeAddSheet()}
+          />
           {/* The sheet stays sized to its own content, positioned within the keyboard-aware visual
               viewport, so any empty space above a short sheet shows the glass backdrop above — not
               a solid white box stretched to fill the screen. ACCESSORY_BAR_INSET reserves space at
@@ -1672,6 +1714,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           >
             <div
               className={`pointer-events-auto flex w-full max-w-md flex-col overflow-hidden shadow-2xl sm:rounded-3xl ${
+                sheetClosing ? 'animate-sheet-down' : 'animate-sheet-up'
+              } ${
                 addKind === 'shopping'
                   ? 'h-full bg-white sm:h-auto sm:max-h-full'
                   : 'max-h-full rounded-t-3xl border border-white/60 bg-white/75 backdrop-blur-2xl'
@@ -1686,7 +1730,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               <div className="flex flex-1 flex-col bg-zinc-900 px-5 pb-12 pt-4 text-white">
                 <div className="relative flex items-center justify-center">
                   <button
-                    onClick={() => setShowAddModal(false)}
+                    onClick={() => closeAddSheet()}
                     aria-label="Close"
                     className="absolute left-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
                   >
@@ -1700,12 +1744,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   type="button"
                   onClick={() => setSheetMode('keypad')}
                   aria-label="Edit amount"
-                  className="flex w-full flex-col items-center"
+                  className="animate-rise-in flex w-full flex-col items-center"
+                  style={{ animationDelay: '140ms' }}
                 >
                   <span className="flex max-w-full items-baseline justify-center gap-1.5">
                     <span className="text-xl font-medium text-white/50">Rf</span>
                     <span
-                      className={`truncate font-bold tracking-tight ${
+                      key={amount}
+                      className={`animate-bump truncate font-bold tracking-tight ${
                         (amount || '0').length > 12 ? 'text-3xl' : (amount || '0').length > 8 ? 'text-4xl' : 'text-5xl'
                       }`}
                     >
@@ -1717,7 +1763,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   )}
                 </button>
 
-                <div className="mx-auto mt-4 max-w-xs rounded-full bg-white/10 px-4 py-2.5">
+                <div className="animate-rise-in mx-auto mt-4 max-w-xs rounded-full bg-white/10 px-4 py-2.5" style={{ animationDelay: '200ms' }}>
                   <input
                     ref={descriptionRef}
                     placeholder="What was it for?"
@@ -1734,13 +1780,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 </div>
 
                 {quickCategories.length > 0 && (
-                  <div className="-mx-1 mt-3 flex justify-center gap-2 overflow-x-auto px-1 pb-0.5">
+                  <div className="animate-rise-in -mx-1 mt-3 flex justify-center gap-2 overflow-x-auto px-1 pb-0.5" style={{ animationDelay: '260ms' }}>
                     {quickCategories.map(c => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => setCategory(category === c ? '' : c)}
-                        className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium ${
+                        className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                           category === c ? 'bg-white text-slate-900' : 'bg-white/10 text-white/80'
                         }`}
                       >
@@ -1790,6 +1836,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   <>
                     {/* Same height for keypad and category grid, so the amount above doesn't shift when toggling */}
                     <div className="mt-2 min-h-[236px] [@media(max-height:720px)]:min-h-[204px]">
+                    <div key={sheetMode} className="animate-fade-in" style={{ animationDuration: '170ms' }}>
                     {sheetMode === 'keypad' ? (
                       <div className="grid grid-cols-4 gap-y-1">
                         {KEYPAD_KEYS.map(key => (
@@ -1810,6 +1857,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       renderCategoryPicker({ wrapperClass: 'pt-2', solid: true, onPicked: () => setSheetMode('keypad') })
                     )}
                     </div>
+                    </div>
 
                     <button
                       onClick={() => {
@@ -1819,7 +1867,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         }
                         handleAdd();
                       }}
-                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-zinc-900 py-3.5 text-sm font-semibold text-white hover:bg-zinc-800"
+                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-zinc-900 py-3.5 text-sm font-semibold text-white transition-transform hover:bg-zinc-800 motion-safe:active:scale-[0.98]"
                     >
                       <Plus className="h-4 w-4" /> Log expense
                     </button>
@@ -1835,7 +1883,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
               <div className="relative px-5 pt-3">
                 <button
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => closeAddSheet()}
                   aria-label="Close"
                   className="absolute left-5 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/50 text-slate-600 backdrop-blur-md hover:bg-white/70"
                 >
@@ -1968,9 +2016,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {/* Export report bottom sheet */}
       {showExportModal && (
-        <div className="fixed inset-0 z-20 flex items-end justify-center bg-white/10 backdrop-blur-md sm:items-center" onClick={() => setShowExportModal(false)}>
+        <div className="animate-fade-in fixed inset-0 z-20 flex items-end justify-center bg-white/10 backdrop-blur-md sm:items-center" onClick={() => setShowExportModal(false)}>
           <div
-            className="w-full max-w-md rounded-t-3xl border border-white/60 bg-white/75 p-5 shadow-2xl backdrop-blur-2xl sm:rounded-3xl"
+            className="animate-sheet-up w-full max-w-md rounded-t-3xl border border-white/60 bg-white/75 p-5 shadow-2xl backdrop-blur-2xl sm:rounded-3xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
