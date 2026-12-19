@@ -1651,21 +1651,20 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             style={{ top: visualViewportTop, height: visualViewportHeight ?? '100dvh' }}
           >
             <div
-              className={`pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:rounded-3xl ${
-                addKind === 'shopping' ? 'bg-white' : 'border border-white/60 bg-white/75 backdrop-blur-2xl'
+              className={`pointer-events-auto flex w-full max-w-md flex-col overflow-hidden shadow-2xl sm:rounded-3xl ${
+                addKind === 'shopping'
+                  ? 'h-full bg-white sm:h-auto sm:max-h-full'
+                  : 'max-h-full rounded-t-3xl border border-white/60 bg-white/75 backdrop-blur-2xl'
               }`}
               style={{ paddingBottom: keyboardOpen ? ACCESSORY_BAR_INSET : undefined }}
             >
-             <div className="min-h-0 overflow-y-auto overscroll-contain pb-5">
+             <div className={`min-h-0 overflow-y-auto overscroll-contain pb-5 ${addKind === 'shopping' ? 'flex flex-1 flex-col' : ''}`}>
               {addKind === 'shopping' ? (
               <>
               {/* Spending: a dark hero with the amount front and centre, over a white panel holding
                   the category / date pills, the keypad and the add button. */}
-              <div className="bg-gradient-to-b from-slate-900 to-slate-800 px-5 pb-12 pt-2.5 text-white">
-                <div className="flex justify-center">
-                  <div className="h-1 w-9 rounded-full bg-white/25" />
-                </div>
-                <div className="relative mt-3 flex items-center justify-center">
+              <div className="flex flex-1 flex-col bg-zinc-900 px-5 pb-12 pt-4 text-white">
+                <div className="relative flex items-center justify-center">
                   <button
                     onClick={() => setShowAddModal(false)}
                     aria-label="Close"
@@ -1676,11 +1675,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   <span className="text-sm font-medium text-white/80">New expense</span>
                 </div>
 
+                <div className="flex flex-1 flex-col justify-center py-4">
                 <button
                   type="button"
                   onClick={() => setSheetMode('keypad')}
                   aria-label="Edit amount"
-                  className="mt-5 flex w-full flex-col items-center"
+                  className="flex w-full flex-col items-center"
                 >
                   <span className="flex max-w-full items-baseline justify-center gap-1.5">
                     <span className="text-xl font-medium text-white/50">Rf</span>
@@ -1729,6 +1729,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     ))}
                   </div>
                 )}
+                </div>
               </div>
 
               <div className="relative -mt-6 rounded-t-3xl bg-white px-5 pb-1 pt-4">
@@ -1737,7 +1738,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     type="button"
                     onClick={() => setSheetMode(m => (m === 'category' ? 'keypad' : 'category'))}
                     aria-expanded={sheetMode === 'category'}
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700"
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 text-sm font-medium text-slate-700"
                   >
                     {category ? (
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${colorFor(category).chip}`}>
@@ -1749,7 +1750,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     <span className="min-w-0 flex-1 truncate text-left">{category || 'Category'}</span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${sheetMode === 'category' ? 'rotate-180' : ''}`} />
                   </button>
-                  <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+                  <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
                     <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
                     <span className="min-w-0 flex-1 truncate">{shopDate ? shortDate(shopDate) : 'Today'}</span>
                     <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
@@ -1767,15 +1768,17 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
                 {!descriptionFocused && (
                   <>
+                    {/* Same height for keypad and category grid, so the amount above doesn't shift when toggling */}
+                    <div className="mt-2 min-h-[236px] [@media(max-height:720px)]:min-h-[204px]">
                     {sheetMode === 'keypad' ? (
-                      <div className="mt-2 grid grid-cols-4 gap-y-1">
+                      <div className="grid grid-cols-4 gap-y-1">
                         {KEYPAD_KEYS.map(key => (
                           <button
                             key={key}
                             type="button"
                             onClick={() => pressKey(key)}
                             aria-label={key === 'back' ? 'Delete' : key}
-                            className={`flex h-14 items-center justify-center rounded-2xl text-2xl active:bg-slate-100 ${
+                            className={`flex h-14 items-center justify-center rounded-2xl text-2xl active:bg-zinc-100 [@media(max-height:720px)]:h-12 ${
                               OPERATORS.includes(key) || key === 'back' ? 'font-normal text-slate-400' : 'font-medium text-slate-900'
                             }`}
                           >
@@ -1784,8 +1787,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         ))}
                       </div>
                     ) : (
-                      renderCategoryPicker({ wrapperClass: 'mt-4', solid: true, onPicked: () => setSheetMode('keypad') })
+                      renderCategoryPicker({ wrapperClass: 'pt-2', solid: true, onPicked: () => setSheetMode('keypad') })
                     )}
+                    </div>
 
                     <button
                       onClick={() => {
@@ -1795,7 +1799,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         }
                         handleAdd();
                       }}
-                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3.5 text-sm font-semibold text-white hover:bg-slate-800"
+                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-zinc-900 py-3.5 text-sm font-semibold text-white hover:bg-zinc-800"
                     >
                       <Plus className="h-4 w-4" /> Log expense
                     </button>
