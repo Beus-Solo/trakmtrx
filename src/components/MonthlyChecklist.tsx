@@ -1723,12 +1723,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               }`}
               style={{ paddingBottom: keyboardOpen ? ACCESSORY_BAR_INSET : undefined }}
             >
-             <div className={`min-h-0 overflow-y-auto overscroll-contain pb-5 ${addKind === 'shopping' ? 'flex flex-1 flex-col' : ''}`}>
+             <div className={`min-h-0 overflow-y-auto overscroll-contain ${addKind === 'shopping' ? 'flex flex-1 flex-col' : 'pb-5'}`}>
               {addKind === 'shopping' ? (
               <>
               {/* Spending: a dark hero with the amount front and centre, over a white panel holding
                   the category / date pills, the keypad and the add button. */}
-              <div className="mx-3 mt-3 flex flex-1 flex-col rounded-3xl bg-zinc-900 px-5 pb-12 pt-4 text-white">
+              <div className="mt-3 flex flex-1 flex-col rounded-t-3xl bg-zinc-900 px-5 pb-12 pt-4 text-white">
                 <div className="relative flex items-center justify-center">
                   <button
                     onClick={() => closeAddSheet()}
@@ -1799,7 +1799,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 </div>
               </div>
 
-              <div className="relative -mt-6 mx-3 rounded-3xl bg-white px-5 pb-1 pt-4">
+              <div className="relative -mt-6 rounded-t-3xl bg-white px-5 pb-6 pt-4">
                 <div className="flex gap-2">
                   <button
                     type="button"
