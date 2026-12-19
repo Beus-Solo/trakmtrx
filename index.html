@@ -4,9 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Installed on an iOS Home Screen, the strip behind the status bar is painted by the system
-         from this colour, not by the page. Default it to the app's own background so the strip
-         blends into the screen below it; Login swaps it for its dark hero colour while it shows. -->
-    <meta name="theme-color" content="#f4f4f5" />
+         from this colour when the app launches, and cannot be recoloured while it is open. It is
+         the app's dark neutral, matching the header bar beneath it, so the two read as one bar and
+         full-screen sheets (which are dark at the top) meet it without a pale band. Login still
+         swaps it for its own hero colour while it shows. -->
+    <meta name="theme-color" content="#18181b" />
     <!-- The app is light-only; declaring it stops browsers that auto-darken pages from inverting it. -->
     <meta name="color-scheme" content="light" />
     <title>TRAKMTRX</title>
