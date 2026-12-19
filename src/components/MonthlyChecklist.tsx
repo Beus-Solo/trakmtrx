@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
@@ -212,6 +212,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // Leaving just the header, amount and description visible above the keyboard, with the
   // date/repeat chip pinned right below them, matches how a native iOS entry sheet behaves.
   const [descriptionFocused, setDescriptionFocused] = useState(false);
+  const descriptionRef = useRef<HTMLInputElement>(null);
 
   const monthStripRef = useRef<HTMLDivElement>(null);
   const monthWrapperRef = useRef<HTMLDivElement>(null);
@@ -784,6 +785,109 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
   const goToPrevYear = () => setActiveYear(y => y - 1);
   const goToNextYear = () => setActiveYear(y => y + 1);
+
+  // The category grid (with Edit / New). Shared by both versions of the Add sheet; `onPicked`
+  // lets the Spending sheet drop back to its keypad once a category has been chosen or created.
+  const renderCategoryPicker = (opts: { wrapperClass?: string; solid?: boolean; onPicked?: () => void } = {}) => {
+    const { wrapperClass = 'mt-4 px-5', solid = false, onPicked } = opts;
+    return (
+      <div className={wrapperClass}>
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-slate-900">Select category</p>
+          {knownCategories.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setEditingCategories(v => !v)}
+              className="text-xs font-medium text-slate-500 hover:text-slate-700"
+            >
+              {editingCategories ? 'Done' : 'Edit'}
+            </button>
+          )}
+        </div>
+        <div className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3">
+          {knownCategories.map(c => (
+            <div key={c} className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setCategory(category === c ? '' : c);
+                  if (category !== c) onPicked?.();
+                }}
+                className="flex w-full flex-col items-center gap-1.5"
+              >
+                <span
+                  className={`flex h-12 w-12 items-center justify-center rounded-full text-sm font-semibold ${colorFor(c).chip} ${
+                    category === c ? 'ring-2 ring-slate-900 ring-offset-2' : ''
+                  }`}
+                >
+                  {c.charAt(0).toUpperCase()}
+                </span>
+                <span className="w-full truncate text-center text-[11px] text-slate-500">{c}</span>
+              </button>
+              {editingCategories && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onHideCategory(c, addKind);
+                    if (category === c) setCategory('');
+                  }}
+                  aria-label={`Remove ${c}`}
+                  className="absolute -top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white shadow-sm"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => setShowCategoryInput(v => !v)}
+            className="flex w-full flex-col items-center gap-1.5"
+          >
+            <span
+              className={`flex h-12 w-12 items-center justify-center rounded-full border border-dashed text-slate-400 backdrop-blur-md ${
+                showCategoryInput ? 'border-slate-400 bg-white/30' : 'border-slate-300'
+              }`}
+            >
+              <Plus className="h-5 w-5" />
+            </span>
+            <span className="w-full truncate text-center text-[11px] text-slate-500">New</span>
+          </button>
+        </div>
+        {showCategoryInput && (
+          <div className="mt-3 flex gap-2">
+            <input
+              autoFocus
+              placeholder="Name your category"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitNewCategory();
+                  onPicked?.();
+                }
+              }}
+              className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-base text-slate-900 outline-none focus:border-slate-400 sm:text-sm ${
+                solid ? 'border-slate-200 bg-slate-50' : 'border-white/40 bg-white/25 backdrop-blur-lg'
+              }`}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                commitNewCategory();
+                onPicked?.();
+              }}
+              disabled={!newCategory.trim()}
+              className="shrink-0 rounded-xl bg-slate-900/85 px-4 text-sm font-medium text-white backdrop-blur-md disabled:opacity-40"
+            >
+              Add
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-1 flex-col space-y-5 pb-24">
@@ -1504,7 +1608,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             const isShopping = activeTab === 'shopping';
             setAddKind(isShopping ? 'shopping' : 'bill');
             setShopDate(isShopping ? toDateStr(activeYear, activeMonth, Math.min(now.getDate(), 28)) : '');
-            setSheetMode('category');
+            setSheetMode(isShopping ? 'keypad' : 'category');
             setShowCategoryInput(false);
             setNewCategory('');
             setEditingCategories(false);
@@ -1547,10 +1651,160 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             style={{ top: visualViewportTop, height: visualViewportHeight ?? '100dvh' }}
           >
             <div
-              className="pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-white/60 bg-white/75 shadow-2xl backdrop-blur-2xl sm:rounded-3xl"
+              className={`pointer-events-auto flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:rounded-3xl ${
+                addKind === 'shopping' ? 'bg-white' : 'border border-white/60 bg-white/75 backdrop-blur-2xl'
+              }`}
               style={{ paddingBottom: keyboardOpen ? ACCESSORY_BAR_INSET : undefined }}
             >
              <div className="min-h-0 overflow-y-auto overscroll-contain pb-5">
+              {addKind === 'shopping' ? (
+              <>
+              {/* Spending: a dark hero with the amount front and centre, over a white panel holding
+                  the category / date pills, the keypad and the add button. */}
+              <div className="bg-gradient-to-b from-slate-900 to-slate-800 px-5 pb-12 pt-2.5 text-white">
+                <div className="flex justify-center">
+                  <div className="h-1 w-9 rounded-full bg-white/25" />
+                </div>
+                <div className="relative mt-3 flex items-center justify-center">
+                  <button
+                    onClick={() => setShowAddModal(false)}
+                    aria-label="Close"
+                    className="absolute left-0 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                  <span className="text-sm font-medium text-white/80">New expense</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSheetMode('keypad')}
+                  aria-label="Edit amount"
+                  className="mt-5 flex w-full flex-col items-center"
+                >
+                  <span className="flex max-w-full items-baseline justify-center gap-1.5">
+                    <span className="text-xl font-medium text-white/50">Rf</span>
+                    <span
+                      className={`truncate font-bold tracking-tight ${
+                        (amount || '0').length > 12 ? 'text-3xl' : (amount || '0').length > 8 ? 'text-4xl' : 'text-5xl'
+                      }`}
+                    >
+                      {amount || '0'}
+                    </span>
+                  </span>
+                  {[...amount].some(ch => OPERATORS.includes(ch)) && (
+                    <span className="mt-1 text-xs font-medium text-white/50">= {evaluateAmount(amount).toFixed(2)}</span>
+                  )}
+                </button>
+
+                <div className="mx-auto mt-4 max-w-xs rounded-full bg-white/10 px-4 py-2.5">
+                  <input
+                    ref={descriptionRef}
+                    placeholder="What was it for?"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    onFocus={() => setDescriptionFocused(true)}
+                    onBlur={() => setDescriptionFocused(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                    }}
+                    enterKeyHint="done"
+                    className="w-full bg-transparent text-center text-base text-white outline-none placeholder:text-white/50 sm:text-sm"
+                  />
+                </div>
+
+                {quickCategories.length > 0 && (
+                  <div className="-mx-1 mt-3 flex justify-center gap-2 overflow-x-auto px-1 pb-0.5">
+                    {quickCategories.map(c => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCategory(category === c ? '' : c)}
+                        className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium ${
+                          category === c ? 'bg-white text-slate-900' : 'bg-white/10 text-white/80'
+                        }`}
+                      >
+                        {category === c && <Check className="h-3 w-3" />} {c}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative -mt-6 rounded-t-3xl bg-white px-5 pb-1 pt-4">
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSheetMode(m => (m === 'category' ? 'keypad' : 'category'))}
+                    aria-expanded={sheetMode === 'category'}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700"
+                  >
+                    {category ? (
+                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${colorFor(category).chip}`}>
+                        {category.trim().charAt(0).toUpperCase()}
+                      </span>
+                    ) : (
+                      <Wallet2 className="h-4 w-4 shrink-0 text-slate-400" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-left">{category || 'Category'}</span>
+                    <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${sheetMode === 'category' ? 'rotate-180' : ''}`} />
+                  </button>
+                  <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+                    <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+                    <span className="min-w-0 flex-1 truncate">{shopDate ? shortDate(shopDate) : 'Today'}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                    <input
+                      type="date"
+                      aria-label="Date"
+                      value={shopDate}
+                      onChange={(e) => setShopDate(e.target.value)}
+                      min={toDateStr(activeYear, activeMonth, 1)}
+                      max={toDateStr(activeYear, activeMonth, daysInMonth(activeYear, activeMonth))}
+                      className="absolute inset-0 h-full w-full opacity-0"
+                    />
+                  </div>
+                </div>
+
+                {!descriptionFocused && (
+                  <>
+                    {sheetMode === 'keypad' ? (
+                      <div className="mt-2 grid grid-cols-4 gap-y-1">
+                        {KEYPAD_KEYS.map(key => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => pressKey(key)}
+                            aria-label={key === 'back' ? 'Delete' : key}
+                            className={`flex h-14 items-center justify-center rounded-2xl text-2xl active:bg-slate-100 ${
+                              OPERATORS.includes(key) || key === 'back' ? 'font-normal text-slate-400' : 'font-medium text-slate-900'
+                            }`}
+                          >
+                            {key === 'back' ? <Delete className="h-6 w-6" /> : key}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      renderCategoryPicker({ wrapperClass: 'mt-4', solid: true, onPicked: () => setSheetMode('keypad') })
+                    )}
+
+                    <button
+                      onClick={() => {
+                        if (!name.trim()) {
+                          descriptionRef.current?.focus();
+                          return;
+                        }
+                        handleAdd();
+                      }}
+                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-900 py-3.5 text-sm font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Plus className="h-4 w-4" /> Log expense
+                    </button>
+                  </>
+                )}
+              </div>
+              </>
+              ) : (
+              <>
               <div className="flex justify-center pt-2.5">
                 <div className="h-1 w-9 rounded-full bg-slate-200" />
               </div>
@@ -1667,92 +1921,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   ))}
                 </div>
               ) : (
-                <div className="mt-4 px-5">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-semibold text-slate-900">Select category</p>
-                    {knownCategories.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setEditingCategories(v => !v)}
-                        className="text-xs font-medium text-slate-500 hover:text-slate-700"
-                      >
-                        {editingCategories ? 'Done' : 'Edit'}
-                      </button>
-                    )}
-                  </div>
-                  <div className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3">
-                    {knownCategories.map(c => (
-                      <div key={c} className="relative">
-                        <button
-                          type="button"
-                          onClick={() => setCategory(category === c ? '' : c)}
-                          className="flex w-full flex-col items-center gap-1.5"
-                        >
-                          <span
-                            className={`flex h-12 w-12 items-center justify-center rounded-full text-sm font-semibold ${colorFor(c).chip} ${
-                              category === c ? 'ring-2 ring-slate-900 ring-offset-2' : ''
-                            }`}
-                          >
-                            {c.charAt(0).toUpperCase()}
-                          </span>
-                          <span className="w-full truncate text-center text-[11px] text-slate-500">{c}</span>
-                        </button>
-                        {editingCategories && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onHideCategory(c, addKind);
-                              if (category === c) setCategory('');
-                            }}
-                            aria-label={`Remove ${c}`}
-                            className="absolute -top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white shadow-sm"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setShowCategoryInput(v => !v)}
-                      className="flex w-full flex-col items-center gap-1.5"
-                    >
-                      <span
-                        className={`flex h-12 w-12 items-center justify-center rounded-full border border-dashed text-slate-400 backdrop-blur-md ${
-                          showCategoryInput ? 'border-slate-400 bg-white/30' : 'border-slate-300'
-                        }`}
-                      >
-                        <Plus className="h-5 w-5" />
-                      </span>
-                      <span className="w-full truncate text-center text-[11px] text-slate-500">New</span>
-                    </button>
-                  </div>
-                  {showCategoryInput && (
-                    <div className="mt-3 flex gap-2">
-                      <input
-                        autoFocus
-                        placeholder="Name your category"
-                        value={newCategory}
-                        onChange={(e) => setNewCategory(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            commitNewCategory();
-                          }
-                        }}
-                        className="min-w-0 flex-1 rounded-xl border border-white/40 bg-white/25 px-3 py-2.5 text-base text-slate-900 outline-none backdrop-blur-lg focus:border-slate-400 sm:text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={commitNewCategory}
-                        disabled={!newCategory.trim()}
-                        className="shrink-0 rounded-xl bg-slate-900/85 px-4 text-sm font-medium text-white backdrop-blur-md disabled:opacity-40"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  )}
-                </div>
+                renderCategoryPicker()
               ))}
 
               {!descriptionFocused && (
@@ -1764,6 +1933,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     <Plus className="h-3.5 w-3.5" /> {addKind === 'shopping' ? 'Log expense' : 'Add to list'}
                   </button>
                 </div>
+              )}
+              </>
               )}
              </div>
             </div>
