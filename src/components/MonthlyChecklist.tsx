@@ -1768,7 +1768,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               height/top while the keyboard animates can never leave a gap of undimmed page
               showing through — any such gap shows this translucent blur, never raw page content. */}
           <div
-            className={`fixed inset-0 z-20 bg-zinc-100/50 backdrop-blur-2xl ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+            className={`fixed inset-0 z-20 bg-zinc-100/25 backdrop-blur-md ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
             onClick={() => closeAddSheet()}
           />
           {/* The sheet stays sized to its own content, positioned within the keyboard-aware visual
@@ -1802,7 +1802,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   >
                     <X className="h-4 w-4" />
                   </button>
-                  <span className="text-sm font-medium text-white/80">{addKind === 'shopping' ? 'New expense' : 'New bill'}</span>
+                  <span className="text-sm font-medium text-white/90">{addKind === 'shopping' ? 'New expense' : 'New bill'}</span>
                 </div>
 
                 <div className="flex flex-1 flex-col justify-center py-4">
@@ -1841,7 +1841,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       if (e.key === 'Enter') e.currentTarget.blur();
                     }}
                     enterKeyHint="done"
-                    className="w-full bg-transparent text-center text-base text-white outline-none placeholder:text-white/50 sm:text-sm"
+                    className="w-full bg-transparent text-center text-base text-white outline-none placeholder:text-white/65 sm:text-sm"
                   />
                 </div>
 
