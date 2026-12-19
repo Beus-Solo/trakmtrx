@@ -5,6 +5,7 @@ import ShareModal from './ShareModal';
 import { useBudgetData } from '../hooks/useBudgetData';
 import { useBudgetOwner } from '../hooks/useBudgetOwner';
 import { useHiddenCategories } from '../hooks/useHiddenCategories';
+import { useCustomCategories } from '../hooks/useCustomCategories';
 import { useRecurringStops } from '../hooks/useRecurringStops';
 
 const VIEW_MODE_KEY = 'trakmtrx-view-mode';
@@ -19,7 +20,8 @@ export default function Dashboard() {
     toggleChecked,
     updateTransaction
   } = useBudgetData(ownerId, canEdit);
-  const { hiddenCategories, hideCategory } = useHiddenCategories(ownerId);
+  const { hiddenCategories, hideCategory, unhideCategory } = useHiddenCategories(ownerId);
+  const { customCategories, addCustomCategory } = useCustomCategories(ownerId);
   const { recurringStops, recurringStopsLoading, stopRecurring } = useRecurringStops(ownerId);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -77,6 +79,9 @@ export default function Dashboard() {
           canEdit={effectiveCanEdit}
           hiddenCategories={hiddenCategories}
           onHideCategory={hideCategory}
+          onUnhideCategory={unhideCategory}
+          customCategories={customCategories}
+          onAddCategory={addCustomCategory}
           recurringStops={recurringStops}
           onStopRecurring={stopRecurring}
         />

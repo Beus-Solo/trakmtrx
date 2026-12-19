@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as 
 import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
+import type { CustomCategory } from '../hooks/useCustomCategories';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -50,6 +51,9 @@ interface Props {
   canEdit: boolean;
   hiddenCategories: string[];
   onHideCategory: (category: string, kind: 'bill' | 'shopping') => void;
+  onUnhideCategory: (category: string, kind: 'bill' | 'shopping') => void;
+  customCategories: CustomCategory[];
+  onAddCategory: (name: string, kind: 'bill' | 'shopping') => void;
   recurringStops: Map<string, number>;
   onStopRecurring: (itemKey: string, stopAbsolute: number) => void;
 }
@@ -148,7 +152,7 @@ function RingProgress({ pct, over, size = 108, stroke = 10 }: { pct: number; ove
   );
 }
 
-export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, recurringStops, onStopRecurring }: Props) {
+export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, onUnhideCategory, customCategories, onAddCategory, recurringStops, onStopRecurring }: Props) {
   const now = new Date();
   const [activeMonth, setActiveMonth] = useState(now.getMonth());
   const [activeYear, setActiveYear] = useState(now.getFullYear());
@@ -338,12 +342,24 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // Checklist and Spending each offer only the categories used by their own items, and removing a
   // category in one never removes it from the other — so everything here follows the kind of item
   // the sheet is adding.
-  const knownCategories = useMemo(() => {
-    const all = Array.from(new Set(
-      transactions.filter(t => (t.kind === 'shopping' ? 'shopping' : 'bill') === addKind).map(t => t.category).filter(Boolean)
-    ));
-    return all.filter(c => !hiddenCategories.includes(c) && !hiddenCategories.includes(`${addKind}::${c}`));
-  }, [transactions, hiddenCategories, addKind]);
+  // Every category name for the kind being added, whether or not it is currently hidden: those
+  // used by existing items, plus the ones created by hand (which exist before any item uses them).
+  const kindCategoryNames = useMemo(() => {
+    const names = new Set<string>();
+    transactions
+      .filter(t => (t.kind === 'shopping' ? 'shopping' : 'bill') === addKind)
+      .forEach(t => { if (t.category) names.add(t.category); });
+    customCategories.filter(c => c.kind === addKind).forEach(c => names.add(c.name));
+    return Array.from(names);
+  }, [transactions, customCategories, addKind]);
+
+  const isCategoryHidden = (name: string) =>
+    hiddenCategories.includes(name) || hiddenCategories.includes(`${addKind}::${name}`);
+
+  const knownCategories = useMemo(
+    () => kindCategoryNames.filter(c => !hiddenCategories.includes(c) && !hiddenCategories.includes(`${addKind}::${c}`)),
+    [kindCategoryNames, hiddenCategories, addKind]
+  );
 
   // The most-used categories of this kind, offered as one-tap chips next to the description.
   const quickCategories = useMemo(() => {
@@ -731,10 +747,17 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     onDelete(t.id);
   };
 
+  // Creating a category saves it straight away (it no longer needs an expense logged with it to
+  // exist), selects it, and brings it back if it had been removed. A name that already exists, in
+  // any capitalisation, reuses that spelling rather than making a near-duplicate.
   const commitNewCategory = () => {
     const value = newCategory.trim();
     if (!value) return;
-    setCategory(value);
+    const existing = kindCategoryNames.find(n => n.toLowerCase() === value.toLowerCase());
+    const name = existing ?? value;
+    if (isCategoryHidden(name)) onUnhideCategory(name, addKind);
+    if (!existing) onAddCategory(name, addKind);
+    setCategory(name);
     setNewCategory('');
     setShowCategoryInput(false);
   };
@@ -787,7 +810,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const goToNextYear = () => setActiveYear(y => y + 1);
 
   // The category grid (with Edit / New). Shared by both versions of the Add sheet; `onPicked`
-  // lets the Spending sheet drop back to its keypad once a category has been chosen or created.
+  // lets the Spending sheet drop back to its keypad once an existing category is chosen. Creating
+  // a new one deliberately stays on the grid, so the new category is seen appearing in it.
   const renderCategoryPicker = (opts: { wrapperClass?: string; solid?: boolean; onPicked?: () => void } = {}) => {
     const { wrapperClass = 'mt-4 px-5', solid = false, onPicked } = opts;
     return (
@@ -865,7 +889,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   commitNewCategory();
-                  onPicked?.();
                 }
               }}
               className={`min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-base text-slate-900 outline-none focus:border-slate-400 sm:text-sm ${
@@ -874,10 +897,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             />
             <button
               type="button"
-              onClick={() => {
-                commitNewCategory();
-                onPicked?.();
-              }}
+              onClick={commitNewCategory}
               disabled={!newCategory.trim()}
               className="shrink-0 rounded-xl bg-slate-900/85 px-4 text-sm font-medium text-white backdrop-blur-md disabled:opacity-40"
             >
