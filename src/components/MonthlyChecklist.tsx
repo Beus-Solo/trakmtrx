@@ -966,7 +966,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // The inline editor a row turns into after swiping it right: name and amount (and, for bills, whether
   // it repeats monthly), saved with the check button or Enter.
   const renderRowEditor = (t: Transaction) => (
-    <div className="flex items-center gap-2 bg-slate-50 p-2.5">
+    <div className="flex items-center gap-2 bg-white/40 p-2.5">
       <input
         autoFocus
         value={rowDraft.name}
@@ -1134,7 +1134,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   setActiveMonth(m);
                 }}
                 className={`shrink-0 whitespace-nowrap rounded-full py-1.5 text-sm font-medium transition-all duration-300 ${
-                  isActive ? 'bg-slate-900 text-white shadow-sm' : 'bg-white/70 text-slate-500 hover:bg-white'
+                  isActive ? 'bg-slate-900 text-white shadow-sm' : 'glass-soft text-slate-600'
                 }`}
                 style={{
                   width: MONTH_PILL_W,
@@ -1209,7 +1209,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               }
             ];
         return (
-          <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+          <div className="glass rounded-3xl p-5">
             <div className="flex items-center justify-between gap-2 text-slate-700">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-white">
@@ -1290,7 +1290,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       {activeTab === 'category' ? (
         <div className="space-y-4">
           {/* Which kind of item to break down: Checklist (bills) or Spending */}
-          <div className="flex gap-1 rounded-full bg-white/70 p-1 text-sm font-medium backdrop-blur-md">
+          <div className="glass-soft flex gap-1 rounded-full p-1 text-sm font-medium">
             {(['bill', 'shopping'] as const).map(kind => (
               <button
                 key={kind}
@@ -1306,7 +1306,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </div>
 
           {/* Comparison summary: this month's total against a chosen earlier month */}
-          <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+          <div className="glass rounded-3xl p-5">
             <h4 className="text-sm font-semibold text-slate-800">
               {MONTHS[activeMonth]} vs {MONTHS[compareMonth]}
             </h4>
@@ -1369,7 +1369,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </div>
 
           {/* Per-category breakdown, each with its own trend vs the comparison month */}
-          <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+          <div className="glass rounded-3xl p-5">
             <h4 className="mb-4 text-sm font-semibold text-slate-800">By category</h4>
             {viewTotals.length === 0 ? (
               <div className="px-4 py-10 text-center text-sm text-slate-400">
@@ -1425,7 +1425,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       {isOpen && (
                         <div className="mt-2.5 space-y-1.5">
                           {items.map(t => (
-                            <div key={t.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs text-slate-500 shadow-sm">
+                            <div key={t.id} className="flex items-center justify-between gap-2 glass rounded-xl px-3 py-2 text-xs text-slate-600">
                               <span className="flex min-w-0 items-center gap-1.5">
                                 {categoryView === 'bill' ? (
                                   t.checked ? (
@@ -1455,7 +1455,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       ) : activeTab === 'shopping' ? (
         <div className="space-y-2.5">
           {shoppingTransactions.length === 0 ? (
-            <div className="rounded-3xl border border-white/70 bg-white/60 px-4 py-12 text-center text-sm text-slate-400 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+            <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
               No shopping expenses logged yet this month. Tap + to add one.
             </div>
           ) : (
@@ -1469,7 +1469,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     locked={editingRowId === t.id}
                     onDelete={() => onDelete(t.id)}
                     onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
-                    className="animate-rise-in rounded-2xl bg-white shadow-sm"
+                    className="animate-rise-in glass rounded-2xl"
                     style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
                   {editingRowId === t.id ? (
@@ -1495,7 +1495,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       ) : (
         <div className="space-y-2">
           {billTransactions.length === 0 ? (
-            <div className="rounded-3xl border border-white/70 bg-white/60 px-4 py-12 text-center text-sm text-slate-400 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+            <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
               No items yet. Tap + to add one.
             </div>
           ) : (
@@ -1512,7 +1512,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       locked={editingRowId === t.id}
                       onDelete={() => handleDeleteBillItem(t)}
                       onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
-                      className="rounded-2xl bg-white shadow-sm"
+                      className="glass rounded-2xl"
                     >
                     {editingRowId === t.id ? renderRowEditor(t) : (
                     <div
@@ -1598,7 +1598,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               })}
 
               {checkedItems.length > 0 && (
-                <div className="divide-y divide-white/40 overflow-hidden rounded-2xl border border-white/60 bg-white/40 backdrop-blur-xl">
+                <div className="glass divide-y divide-white/40 overflow-hidden rounded-2xl">
                   {checkedItems.map(t => {
                     const c = colorFor(t.category);
                     const trend = itemTrend(t);
@@ -1704,6 +1704,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
       </div>
 
+      <div aria-hidden className="ambient" data-tab={activeTab} />
+
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
         {canEdit && activeTab !== 'category' && !showAddModal && (
@@ -1711,7 +1713,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             Hold or double-tap {activeTab === 'shopping' ? 'Spending' : 'Checklist'} to add
           </p>
         )}
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full border border-white/90 bg-white/85 p-1 text-sm font-medium shadow-[0_6px_22px_rgba(15,23,42,0.07),0_1px_3px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass p-1 text-sm font-medium">
         <div className="relative flex min-w-0 flex-1 gap-1">
           <div
             aria-hidden

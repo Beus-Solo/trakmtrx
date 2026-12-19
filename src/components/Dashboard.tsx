@@ -47,7 +47,7 @@ export default function Dashboard() {
 
   if (loading || ownerLoading || recurringStopsLoading) {
     return (
-      <div className="flex min-h-screen flex-col bg-zinc-100">
+      <div className="flex min-h-screen flex-col">
         <Header
           onOpenSettings={() => setShowSettings(true)}
           viewMode={viewMode}
@@ -62,7 +62,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-100">
+    <div className="flex min-h-screen flex-col">
       <Header
         onOpenSettings={() => setShowSettings(true)}
         viewMode={viewMode}

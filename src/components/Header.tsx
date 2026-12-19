@@ -33,7 +33,7 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
         <button
           onClick={onOpenSettings}
           aria-label="Account settings"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/70 text-slate-500 hover:bg-white hover:text-slate-800"
+          className="flex h-9 w-9 items-center justify-center glass-soft rounded-full text-slate-600 hover:text-slate-800"
         >
           <Settings className="h-4 w-4" />
         </button>
