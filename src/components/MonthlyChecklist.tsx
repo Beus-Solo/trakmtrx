@@ -1416,10 +1416,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               No shopping expenses logged yet this month. Tap + to add one.
             </div>
           ) : (
-            <div
-              className="isolate divide-y divide-white/40 overflow-hidden rounded-3xl border border-white/70 bg-white/60 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl"
-              style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}
-            >
+            <div className="space-y-2">
               {shoppingTransactions.map((t, i) => {
                 const c = colorFor(t.category);
                 return (
@@ -1429,11 +1426,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     locked={editingSpendId === t.id}
                     onDelete={() => onDelete(t.id)}
                     onEdit={() => { setSpendDraft({ name: t.name, amount: String(t.amount) }); setEditingSpendId(t.id); }}
-                    className="animate-rise-in"
+                    className="animate-rise-in rounded-2xl bg-white shadow-sm"
                     style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
                   {editingSpendId === t.id ? (
-                    <div className="flex items-center gap-2.5 bg-slate-50 px-4 py-2.5">
+                    <div className="flex items-center gap-2.5 bg-slate-50 p-2.5">
                       <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
                       <input
                         autoFocus
@@ -1461,13 +1458,15 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       </button>
                     </div>
                   ) : (
-                  <div className="flex select-none items-center gap-2.5 px-4 py-3">
-                    <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
-                    <p className="min-w-0 flex-1 truncate text-base font-medium text-slate-800 sm:text-sm">{t.name}</p>
-                    <span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium sm:inline-flex ${c.chip}`}>
-                      {t.category}
-                    </span>
-                    <span className="shrink-0 text-base font-semibold text-slate-800 sm:text-sm">{fmt(t.amount)}</span>
+                  <div className="flex select-none items-center gap-2.5 p-2.5">
+                    <span className="w-10 shrink-0 pl-1 text-[10px] font-medium leading-tight text-slate-400">{shortDate(t.date)}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
+                      <span className={`mt-0.5 inline-flex items-center rounded-full px-1.5 text-[10px] font-medium ${c.chip}`}>
+                        {t.category}
+                      </span>
+                    </div>
+                    <span className="shrink-0 pr-1 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
                   </div>
                   )}
                   </SwipeDeleteRow>
