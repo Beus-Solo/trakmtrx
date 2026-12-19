@@ -207,7 +207,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     measure();
     window.addEventListener('resize', measure);
     // The bar narrows and widens as the add / export button joins it, so follow its size too.
-    const bar = tabButtonRefs.current[activeTab]?.parentElement;
+    const bar = tabButtonRefs.current[activeTab];
     const observer = bar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     if (bar) observer?.observe(bar);
     return () => {
@@ -1631,10 +1631,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
 
       {/* Floating dock: the tabs, with the add / export button joined on at the right */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-8" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
-        <div className="pointer-events-auto mx-auto flex w-full max-w-3xl items-center">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-8" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
+        <div className="pointer-events-auto mx-auto flex w-full max-w-3xl items-center rounded-full border border-white/90 bg-white/85 p-1 text-sm font-medium shadow-[0_6px_22px_rgba(15,23,42,0.07),0_1px_3px_rgba(15,23,42,0.05)] backdrop-blur-xl">
       {/* Floating tab bar */}
-        <div className="relative flex min-w-0 flex-1 gap-1 rounded-full border border-white/90 bg-white/85 p-1 text-sm font-medium shadow-[0_6px_22px_rgba(15,23,42,0.07),0_1px_3px_rgba(15,23,42,0.05)] backdrop-blur-xl">
+        <div className="relative flex min-w-0 flex-1 gap-1">
           <div
             aria-hidden
             className="absolute inset-y-1 rounded-full bg-slate-900 shadow-sm transition-[transform,width] duration-300 ease-out"
@@ -1689,7 +1689,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   setShowAddModal(true);
                 }}
                 aria-label={showExport ? 'Export spending report' : activeTab === 'shopping' ? 'Add shopping expense' : 'Add expense'}
-                className={`flex h-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-white shadow-[0_6px_22px_rgba(15,23,42,0.12)] transition-[width,opacity,transform] duration-300 ease-out hover:bg-slate-800 motion-safe:active:scale-90 ${show ? 'ml-2 w-12 opacity-100' : 'pointer-events-none ml-0 w-0 scale-50 opacity-0'}`}
+                className={`flex h-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900 text-white transition-[width,opacity,transform] duration-300 ease-out hover:bg-slate-800 motion-safe:active:scale-90 ${show ? 'ml-1 w-10 opacity-100' : 'pointer-events-none ml-0 w-0 scale-50 opacity-0'}`}
               >
                 {showExport ? <Download className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
               </button>
