@@ -953,14 +953,57 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   };
 
   // Swiping a Spending row right edits its name and amount; nothing is editable by just tapping it.
-  const [editingSpendId, setEditingSpendId] = useState<string | null>(null);
-  const [spendDraft, setSpendDraft] = useState({ name: '', amount: '' });
-  const saveSpendEdit = (id: string) => {
-    const name = spendDraft.name.trim();
-    const amount = parseFloat(spendDraft.amount);
-    onUpdate(id, { ...(name ? { name } : {}), amount: Number.isFinite(amount) ? amount : 0 });
-    setEditingSpendId(null);
+  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  const [rowDraft, setRowDraft] = useState({ name: '', amount: '', recurring: false });
+  const saveRowEdit = (t: Transaction) => {
+    const id = t.id;
+    const name = rowDraft.name.trim();
+    const amount = parseFloat(rowDraft.amount);
+    onUpdate(id, { ...(name ? { name } : {}), amount: Number.isFinite(amount) ? amount : 0, ...(t.kind !== 'shopping' ? { recurring: rowDraft.recurring } : {}) });
+    setEditingRowId(null);
   };
+
+  // The inline editor a row turns into after swiping it right: name and amount (and, for bills, whether
+  // it repeats monthly), saved with the check button or Enter.
+  const renderRowEditor = (t: Transaction) => (
+    <div className="flex items-center gap-2 bg-slate-50 p-2.5">
+      <input
+        autoFocus
+        value={rowDraft.name}
+        onChange={(e) => setRowDraft(d => ({ ...d, name: e.target.value }))}
+        onKeyDown={(e) => { if (e.key === 'Enter') saveRowEdit(t); if (e.key === 'Escape') setEditingRowId(null); }}
+        aria-label="Name"
+        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-base font-medium text-slate-800 outline-none focus:border-slate-400 sm:text-sm"
+      />
+      <input
+        value={rowDraft.amount}
+        onChange={(e) => setRowDraft(d => ({ ...d, amount: e.target.value }))}
+        onKeyDown={(e) => { if (e.key === 'Enter') saveRowEdit(t); if (e.key === 'Escape') setEditingRowId(null); }}
+        inputMode="decimal"
+        aria-label="Amount"
+        className="w-20 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-right text-base font-semibold text-slate-800 outline-none focus:border-slate-400 sm:text-sm"
+      />
+      {t.kind !== 'shopping' && (
+        <button
+          type="button"
+          onClick={() => setRowDraft(d => ({ ...d, recurring: !d.recurring }))}
+          aria-label={rowDraft.recurring ? 'Stop repeating monthly' : 'Repeat every month'}
+          aria-pressed={rowDraft.recurring}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${rowDraft.recurring ? 'bg-slate-900 text-white' : 'bg-white text-slate-400 ring-1 ring-slate-200'}`}
+        >
+          <Repeat className="h-3.5 w-3.5" />
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => saveRowEdit(t)}
+        aria-label="Save changes"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white"
+      >
+        <Check className="h-4 w-4" />
+      </button>
+    </div>
+  );
 
   // Opens the add sheet for one kind of item: a bill from the Checklist tab, an expense from Spending.
   const openAddSheet = (kind: 'bill' | 'shopping') => {
@@ -1380,9 +1423,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         <div className={`animate-bar-grow h-full rounded-full ${c.bar}`} style={{ width: `${pct}%`, animationDelay: `${Math.min(i, 8) * 45}ms` }} />
                       </div>
                       {isOpen && (
-                        <div className="mt-2.5 space-y-1.5 border-l-2 border-slate-100 pl-3">
+                        <div className="mt-2.5 space-y-1.5">
                           {items.map(t => (
-                            <div key={t.id} className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                            <div key={t.id} className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs text-slate-500 shadow-sm">
                               <span className="flex min-w-0 items-center gap-1.5">
                                 {categoryView === 'bill' ? (
                                   t.checked ? (
@@ -1423,40 +1466,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   <SwipeDeleteRow
                     key={t.id}
                     disabled={!canEdit}
-                    locked={editingSpendId === t.id}
+                    locked={editingRowId === t.id}
                     onDelete={() => onDelete(t.id)}
-                    onEdit={() => { setSpendDraft({ name: t.name, amount: String(t.amount) }); setEditingSpendId(t.id); }}
+                    onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
                     className="animate-rise-in rounded-2xl bg-white shadow-sm"
                     style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
-                  {editingSpendId === t.id ? (
-                    <div className="flex items-center gap-2.5 bg-slate-50 p-2.5">
-                      <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
-                      <input
-                        autoFocus
-                        value={spendDraft.name}
-                        onChange={(e) => setSpendDraft(d => ({ ...d, name: e.target.value }))}
-                        onKeyDown={(e) => { if (e.key === 'Enter') saveSpendEdit(t.id); if (e.key === 'Escape') setEditingSpendId(null); }}
-                        aria-label="Name"
-                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-base font-medium text-slate-800 outline-none focus:border-slate-400 sm:text-sm"
-                      />
-                      <input
-                        value={spendDraft.amount}
-                        onChange={(e) => setSpendDraft(d => ({ ...d, amount: e.target.value }))}
-                        onKeyDown={(e) => { if (e.key === 'Enter') saveSpendEdit(t.id); if (e.key === 'Escape') setEditingSpendId(null); }}
-                        inputMode="decimal"
-                        aria-label="Amount"
-                        className="w-20 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-right text-base font-semibold text-slate-800 outline-none focus:border-slate-400 sm:text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => saveSpendEdit(t.id)}
-                        aria-label="Save changes"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white"
-                      >
-                        <Check className="h-4 w-4" />
-                      </button>
-                    </div>
+                  {editingRowId === t.id ? (
+                    renderRowEditor(t)
                   ) : (
                   <div className="flex select-none items-center gap-2.5 p-2.5">
                     <span className="w-10 shrink-0 pl-1 text-[10px] font-medium leading-tight text-slate-400">{shortDate(t.date)}</span>
@@ -1490,6 +1507,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 const isTrendOpen = expandedTrendId === t.id;
                 return (
                   <div key={t.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}>
+                    <SwipeDeleteRow
+                      disabled={!canEdit}
+                      locked={editingRowId === t.id}
+                      onDelete={() => handleDeleteBillItem(t)}
+                      onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
+                      className="rounded-2xl bg-white shadow-sm"
+                    >
+                    {editingRowId === t.id ? renderRowEditor(t) : (
                     <div
                       onClick={() => badge && setExpandedTrendId(isTrendOpen ? null : t.id)}
                       role={badge ? 'button' : undefined}
@@ -1502,7 +1527,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           setExpandedTrendId(isTrendOpen ? null : t.id);
                         }
                       }}
-                      className={`flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-sm ${badge ? 'cursor-pointer' : ''}`}
+                      className={`flex select-none items-center gap-2.5 p-2.5 ${badge ? 'cursor-pointer' : ''}`}
                     >
                       <button
                         onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
@@ -1512,16 +1537,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       />
 
                       <div className="min-w-0 flex-1">
-                        {canEdit ? (
-                          <input
-                            defaultValue={t.name}
-                            onClick={(e) => e.stopPropagation()}
-                            onBlur={(e) => onUpdate(t.id, { name: e.target.value })}
-                            className="w-full border-none bg-transparent p-0 text-base font-medium leading-tight text-slate-800 outline-none sm:text-sm"
-                          />
-                        ) : (
-                          <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
-                        )}
+                        <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0 text-[10px] font-medium ${c.chip}`}>
                             {t.category}
@@ -1530,21 +1546,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         </div>
                       </div>
 
-                      {canEdit ? (
-                        <input
-                          type="number"
-                          step="0.01"
-                          defaultValue={t.amount}
-                          onClick={(e) => e.stopPropagation()}
-                          onBlur={(e) => onUpdate(t.id, { amount: parseFloat(e.target.value) || 0 })}
-                          className="w-16 shrink-0 border-none bg-transparent text-right text-base font-semibold text-slate-800 outline-none sm:text-sm"
-                        />
-                      ) : (
-                        <span className="shrink-0 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
-                      )}
+                      <span className="shrink-0 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
 
                       {hasAnyUncheckedTrend && (
-                        <div className="flex w-14 shrink-0 justify-end">
+                        <div className="flex w-8 shrink-0 justify-end">
                           {badge && badge.changePct > 0 ? (
                             <ArrowUpRight className="h-4 w-4 shrink-0 text-rose-500" />
                           ) : badge && badge.changePct < 0 ? (
@@ -1552,28 +1557,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           ) : null}
                         </div>
                       )}
-
-                      {canEdit && (
-                        <>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); onUpdate(t.id, { recurring: !t.recurring }); }}
-                            aria-label={t.recurring ? 'Stop repeating monthly' : 'Repeat every month'}
-                            title={t.recurring ? 'Repeats every month' : 'Repeat every month'}
-                            className={`shrink-0 rounded-full p-1 ${t.recurring ? 'text-indigo-500' : 'text-slate-300 hover:text-slate-500'}`}
-                          >
-                            <Repeat className="h-3.5 w-3.5" />
-                          </button>
-
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleDeleteBillItem(t); }}
-                            aria-label="Delete item"
-                            className="shrink-0 rounded-full p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </>
-                      )}
                     </div>
+                    )}
+                    </SwipeDeleteRow>
 
                     {isTrendOpen && (trend.lastMonth || trend.lastYear) && (
                       <div className="mt-1 space-y-1 rounded-2xl border border-white/60 bg-white/50 px-3 py-2 text-xs backdrop-blur-lg">
@@ -1620,6 +1606,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     const isTrendOpen = expandedTrendId === t.id;
                     return (
                       <div key={t.id}>
+                        <SwipeDeleteRow
+                          disabled={!canEdit}
+                          locked={editingRowId === t.id}
+                          onDelete={() => handleDeleteBillItem(t)}
+                          onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
+                        >
+                        {editingRowId === t.id ? renderRowEditor(t) : (
                         <div
                           onClick={() => badge && setExpandedTrendId(isTrendOpen ? null : t.id)}
                           role={badge ? 'button' : undefined}
@@ -1632,7 +1625,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                               setExpandedTrendId(isTrendOpen ? null : t.id);
                             }
                           }}
-                          className={`flex items-center gap-2.5 px-3 py-2 opacity-60 ${badge ? 'cursor-pointer' : ''}`}
+                          className={`flex select-none items-center gap-2.5 px-3 py-2 opacity-60 ${badge ? 'cursor-pointer' : ''}`}
                         >
                           <button
                             onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
@@ -1654,7 +1647,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           <span className="shrink-0 whitespace-nowrap text-right text-[13px] font-semibold text-slate-500">{fmt(t.amount)}</span>
 
                           {hasAnyCheckedTrend && (
-                            <div className="flex w-12 shrink-0 justify-end">
+                            <div className="flex w-8 shrink-0 justify-end">
                               {badge && badge.changePct > 0 ? (
                                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-rose-500" />
                               ) : badge && badge.changePct < 0 ? (
@@ -1662,17 +1655,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                               ) : null}
                             </div>
                           )}
-
-                          {canEdit && (
-                            <button
-                              onClick={(e) => { e.stopPropagation(); handleDeleteBillItem(t); }}
-                              aria-label="Delete item"
-                              className="shrink-0 rounded-full p-1 text-slate-300 hover:bg-red-50 hover:text-red-500"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          )}
                         </div>
+                        )}
+                        </SwipeDeleteRow>
 
                         {isTrendOpen && (trend.lastMonth || trend.lastYear) && (
                           <div className="mx-3 mb-1 space-y-1 rounded-xl bg-white/50 px-3 py-2 text-xs">
@@ -1797,16 +1782,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               className={`pointer-events-auto flex w-full max-w-md flex-col overflow-hidden shadow-2xl sm:rounded-3xl ${
                 sheetClosing ? 'animate-sheet-down' : 'animate-sheet-up'
               } ${
-                addKind === 'shopping'
-                  ? 'h-full bg-zinc-100 sm:h-auto sm:max-h-full'
-                  : 'max-h-full rounded-t-3xl border border-white/60 bg-white/75 backdrop-blur-2xl'
+                'h-full bg-zinc-100 sm:h-auto sm:max-h-full'
               }`}
               style={{ paddingBottom: keyboardOpen ? ACCESSORY_BAR_INSET : undefined }}
             >
-             <div className={`min-h-0 overflow-y-auto overscroll-contain ${addKind === 'shopping' ? 'flex flex-1 flex-col' : 'pb-5'}`}>
-              {addKind === 'shopping' ? (
+             <div className={`min-h-0 overflow-y-auto overscroll-contain flex flex-1 flex-col`}>
+              {(
               <>
-              {/* Spending: a dark hero with the amount front and centre, over a white panel holding
+              {/* New item sheet (Spending and Checklist): a dark hero with the amount front and centre, over a white panel holding
                   the category / date pills, the keypad and the add button. */}
               <div className="mt-3 flex flex-1 flex-col rounded-t-3xl bg-zinc-900 px-5 pb-12 pt-4 text-white">
                 <div className="relative flex items-center justify-center">
@@ -1817,7 +1800,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   >
                     <X className="h-4 w-4" />
                   </button>
-                  <span className="text-sm font-medium text-white/80">New expense</span>
+                  <span className="text-sm font-medium text-white/80">{addKind === 'shopping' ? 'New expense' : 'New bill'}</span>
                 </div>
 
                 <div className="flex flex-1 flex-col justify-center py-4">
@@ -1897,20 +1880,32 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     <span className="min-w-0 flex-1 truncate text-left">{category || 'Category'}</span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${sheetMode === 'category' ? 'rotate-180' : ''}`} />
                   </button>
-                  <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
-                    <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="min-w-0 flex-1 truncate">{shopDate ? shortDate(shopDate) : 'Today'}</span>
-                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-                    <input
-                      type="date"
-                      aria-label="Date"
-                      value={shopDate}
-                      onChange={(e) => setShopDate(e.target.value)}
-                      min={toDateStr(activeYear, activeMonth, 1)}
-                      max={toDateStr(activeYear, activeMonth, daysInMonth(activeYear, activeMonth))}
-                      className="absolute inset-0 h-full w-full opacity-0"
-                    />
-                  </div>
+                  {addKind === 'shopping' ? (
+                    <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+                      <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
+                      <span className="min-w-0 flex-1 truncate">{shopDate ? shortDate(shopDate) : 'Today'}</span>
+                      <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                      <input
+                        type="date"
+                        aria-label="Date"
+                        value={shopDate}
+                        onChange={(e) => setShopDate(e.target.value)}
+                        min={toDateStr(activeYear, activeMonth, 1)}
+                        max={toDateStr(activeYear, activeMonth, daysInMonth(activeYear, activeMonth))}
+                        className="absolute inset-0 h-full w-full opacity-0"
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setRecurring(r => !r)}
+                      aria-pressed={recurring}
+                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors ${recurring ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-slate-700'}`}
+                    >
+                      <Repeat className={`h-4 w-4 shrink-0 ${recurring ? 'text-white' : 'text-slate-400'}`} />
+                      <span className="min-w-0 flex-1 truncate text-left">{recurring ? 'Every month' : "Don't repeat"}</span>
+                    </button>
+                  )}
                 </div>
 
                 {!descriptionFocused && (
@@ -1950,143 +1945,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       }}
                       className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-zinc-900 py-3.5 text-sm font-semibold text-white transition-transform hover:bg-zinc-800 motion-safe:active:scale-[0.98]"
                     >
-                      <Plus className="h-4 w-4" /> Log expense
+                      <Plus className="h-4 w-4" /> {addKind === 'shopping' ? 'Log expense' : 'Add bill'}
                     </button>
                   </>
                 )}
               </div>
-              </>
-              ) : (
-              <>
-              <div className="flex justify-center pt-2.5">
-                <div className="h-1 w-9 rounded-full bg-slate-200" />
-              </div>
-
-              <div className="relative px-5 pt-3">
-                <button
-                  onClick={() => closeAddSheet()}
-                  aria-label="Close"
-                  className="absolute left-5 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/50 text-slate-600 backdrop-blur-md hover:bg-white/70"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-                <div className="flex flex-col items-center">
-                  <div
-                    className={`flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold ${
-                      category ? colorFor(category).chip : 'bg-slate-100 text-slate-300'
-                    }`}
-                  >
-                    {category ? category.trim().charAt(0).toUpperCase() : <Wallet2 className="h-6 w-6" />}
-                  </div>
-                  <p className="mt-1.5 max-w-[12rem] truncate text-xs text-slate-400">{category || 'Select category'}</p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSheetMode(m => (m === 'keypad' ? 'category' : 'keypad'))}
-                className="flex w-full flex-col items-center py-3"
-              >
-                <span className="text-4xl font-bold tracking-tight text-slate-900">{amount || '0'}</span>
-                {[...amount].some(ch => OPERATORS.includes(ch)) && (
-                  <span className="mt-1 text-xs font-medium text-slate-400">= {evaluateAmount(amount).toFixed(2)}</span>
-                )}
-              </button>
-
-              <div className="mx-5 rounded-2xl border border-white/40 bg-white/25 p-3.5 backdrop-blur-lg">
-                <input
-                  placeholder="Describe your transaction"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  onFocus={() => setDescriptionFocused(true)}
-                  onBlur={() => setDescriptionFocused(false)}
-                  className="w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
-                />
-                {quickCategories.length > 0 && (
-                  <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-0.5">
-                    {quickCategories.map(c => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setCategory(category === c ? '' : c)}
-                        className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-md ${
-                          category === c ? 'bg-slate-900/85 text-white' : 'bg-white/50 text-slate-600'
-                        }`}
-                      >
-                        {category === c ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />} {c}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-4 flex items-center gap-2 px-5">
-                {addKind === 'shopping' ? (
-                  <div className="relative flex items-center gap-1.5 rounded-full bg-white/40 px-3 py-1.5 text-xs font-medium text-slate-700 backdrop-blur-md">
-                    <Calendar className="h-3.5 w-3.5" />
-                    {shopDate ? shortDate(shopDate) : 'Today'}
-                    <input
-                      type="date"
-                      aria-label="Date"
-                      value={shopDate}
-                      onChange={(e) => setShopDate(e.target.value)}
-                      min={toDateStr(activeYear, activeMonth, 1)}
-                      max={toDateStr(activeYear, activeMonth, daysInMonth(activeYear, activeMonth))}
-                      className="absolute inset-0 h-full w-full opacity-0"
-                    />
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setRecurring(r => !r)}
-                    className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-md ${
-                      recurring ? 'bg-slate-900/85 text-white' : 'bg-white/40 text-slate-700'
-                    }`}
-                  >
-                    <Repeat className="h-3.5 w-3.5" /> {recurring ? 'Repeats monthly' : "Don't repeat"}
-                  </button>
-                )}
-                {sheetMode === 'keypad' && (
-                  <button
-                    type="button"
-                    onClick={() => setSheetMode('category')}
-                    className="ml-auto flex items-center gap-1.5 rounded-full bg-slate-900/85 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md"
-                  >
-                    <Check className="h-3.5 w-3.5" /> Done
-                  </button>
-                )}
-              </div>
-
-              {!descriptionFocused && (sheetMode === 'keypad' ? (
-                <div className="mt-3 grid grid-cols-4 gap-2 px-5">
-                  {KEYPAD_KEYS.map(key => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => pressKey(key)}
-                      aria-label={key === 'back' ? 'Delete' : key}
-                      className={`flex h-12 items-center justify-center rounded-2xl text-lg font-medium backdrop-blur-md active:bg-white/50 ${
-                        OPERATORS.includes(key) || key === 'back' ? 'bg-white/40 text-slate-600' : 'bg-white/25 text-slate-900'
-                      }`}
-                    >
-                      {key === 'back' ? <Delete className="h-5 w-5" /> : key}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                renderCategoryPicker()
-              ))}
-
-              {!descriptionFocused && (
-                <div className="mt-5 px-5">
-                  <button
-                    onClick={handleAdd}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900/85 py-3 text-sm font-medium text-white backdrop-blur-md hover:bg-slate-800/85"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> {addKind === 'shopping' ? 'Log expense' : 'Add to list'}
-                  </button>
-                </div>
-              )}
               </>
               )}
              </div>
