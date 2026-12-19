@@ -1027,8 +1027,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const lastTabTap = useRef<{ tab: TabKey; at: number } | null>(null);
   const [holdingTab, setHoldingTab] = useState<TabKey | null>(null);
 
-  const addKindForTab = (tab: TabKey): 'bill' | 'shopping' | null =>
-    !canEdit ? null : tab === 'checklist' ? 'bill' : tab === 'shopping' ? 'shopping' : null;
+  // What holding / double-tapping a tab does: add a bill or expense (edit mode), or export from By Category.
+  type TabAction = { run: () => void } | null;
+  const actionForTab = (tab: TabKey): TabAction => {
+    if (tab === 'category') return categoryTotals.length > 0 ? { run: openExportModal } : null;
+    if (!canEdit) return null;
+    return { run: () => openAddSheet(tab === 'shopping' ? 'shopping' : 'bill') };
+  };
 
   const cancelTabHold = () => {
     if (tabHold.current) window.clearTimeout(tabHold.current.timer);
@@ -1037,8 +1042,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
   const tabGestureProps = (tab: TabKey) => ({
     onPointerDown: (e: ReactPointerEvent) => {
-      const kind = addKindForTab(tab);
-      if (!kind) return;
+      if (!actionForTab(tab)) return;
       if (tabHold.current) window.clearTimeout(tabHold.current.timer);
       setHoldingTab(tab);
       const timer = window.setTimeout(() => {
@@ -1048,7 +1052,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         lastTabTap.current = null;
         navigator.vibrate?.(12);
         changeTab(tab);
-        openAddSheet(kind);
+        actionForTab(tab)?.run();
       }, HOLD_MS);
       tabHold.current = { timer, x: e.clientX, y: e.clientY, fired: false };
     },
@@ -1065,11 +1069,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         tabHold.current = null;
         return;
       }
-      const kind = addKindForTab(tab);
+      const action = actionForTab(tab);
       const last = lastTabTap.current;
-      if (kind && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
+      if (action && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
         lastTabTap.current = null;
-        openAddSheet(kind);
+        action.run();
         return;
       }
       lastTabTap.current = { tab, at: Date.now() };
@@ -1708,9 +1712,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
-        {canEdit && activeTab !== 'category' && !showAddModal && (
+        {!showAddModal && !showExportModal && (activeTab === 'category' ? categoryTotals.length > 0 : canEdit) && (
           <p className="pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400">
-            Hold or double-tap {activeTab === 'shopping' ? 'Spending' : 'Checklist'} to add
+            Hold or double-tap {activeTab === 'shopping' ? 'Spending' : activeTab === 'category' ? 'By Category' : 'Checklist'} to {activeTab === 'category' ? 'export' : 'add'}
           </p>
         )}
         <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-liquid p-1 text-sm font-medium">
@@ -1740,23 +1744,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </button>
           <button
             ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
-            onClick={() => changeTab('category')}
-            className={`relative z-10 flex-1 whitespace-nowrap rounded-full py-3 transition-colors duration-300 ${
+            {...tabGestureProps('category')}
+            className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
               activeTab === 'category' ? 'text-white' : 'text-slate-500 hover:text-slate-700'
-            }`}
+            } ${holdingTab === 'category' ? 'scale-95' : ''}`}
           >
             By Category
           </button>
         </div>
-          <button
-            tabIndex={activeTab === 'category' && categoryTotals.length > 0 ? 0 : -1}
-            aria-hidden={!(activeTab === 'category' && categoryTotals.length > 0)}
-            onClick={openExportModal}
-            aria-label="Export spending report"
-            className={`absolute -top-9 left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-slate-900 text-white shadow-[0_8px_20px_rgba(15,23,42,0.22)] ring-4 ring-zinc-100 transition-[opacity,translate,scale] duration-300 ease-out hover:bg-slate-800 motion-safe:active:scale-90 ${activeTab === 'category' && categoryTotals.length > 0 ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 scale-50 opacity-0'}`}
-          >
-            <Download className="h-5 w-5" />
-          </button>
         </div>
       </div>
 
