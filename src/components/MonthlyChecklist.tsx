@@ -4,7 +4,6 @@ import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import type { CustomCategory } from '../hooks/useCustomCategories';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
-import { getThemeColor, setThemeColor } from '../lib/themeColor';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -242,37 +241,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const [sheetMode, setSheetMode] = useState<'category' | 'keypad'>('category');
   const [addKind, setAddKind] = useState<'bill' | 'shopping'>('bill');
 
-  // The iPhone's status bar strip takes its colour from the top of the page *behind* any full-screen
-  // sheet, not from the sheet — so with a light page underneath it stayed pale above the dark
-  // Spending sheet. Once the sheet has slid up and covers the page, the page behind it goes dark
-  // (and theme-color with it), then everything is put back the moment the sheet starts to close,
-  // so the strip follows the sheet instead of clashing with it.
-  useEffect(() => {
-    if (!(showAddModal && addKind === 'shopping' && !sheetClosing)) return;
-    const dark = '#18181b';
-    const html = document.documentElement;
-    const body = document.body;
-    const page = document.getElementById('root')?.firstElementChild as HTMLElement | null;
-    const before = {
-      html: html.style.backgroundColor,
-      body: body.style.backgroundColor,
-      page: page?.style.backgroundColor ?? '',
-      theme: getThemeColor()
-    };
-    const timer = window.setTimeout(() => {
-      html.style.backgroundColor = dark;
-      body.style.backgroundColor = dark;
-      if (page) page.style.backgroundColor = dark;
-      setThemeColor(dark);
-    }, 450);
-    return () => {
-      window.clearTimeout(timer);
-      html.style.backgroundColor = before.html;
-      body.style.backgroundColor = before.body;
-      if (page) page.style.backgroundColor = before.page;
-      if (before.theme !== undefined) setThemeColor(before.theme);
-    };
-  }, [showAddModal, addKind, sheetClosing]);
   const [showCategoryInput, setShowCategoryInput] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [editingCategories, setEditingCategories] = useState(false);
@@ -1750,7 +1718,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 sheetClosing ? 'animate-sheet-down' : 'animate-sheet-up'
               } ${
                 addKind === 'shopping'
-                  ? 'h-full bg-white sm:h-auto sm:max-h-full'
+                  ? 'h-full bg-zinc-100 sm:h-auto sm:max-h-full'
                   : 'max-h-full rounded-t-3xl border border-white/60 bg-white/75 backdrop-blur-2xl'
               }`}
               style={{ paddingBottom: keyboardOpen ? ACCESSORY_BAR_INSET : undefined }}
@@ -1760,7 +1728,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               <>
               {/* Spending: a dark hero with the amount front and centre, over a white panel holding
                   the category / date pills, the keypad and the add button. */}
-              <div className="flex flex-1 flex-col bg-zinc-900 px-5 pb-12 pt-4 text-white">
+              <div className="mx-3 mt-3 flex flex-1 flex-col rounded-3xl bg-zinc-900 px-5 pb-12 pt-4 text-white">
                 <div className="relative flex items-center justify-center">
                   <button
                     onClick={() => closeAddSheet()}
@@ -1831,7 +1799,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 </div>
               </div>
 
-              <div className="relative -mt-6 rounded-t-3xl bg-white px-5 pb-1 pt-4">
+              <div className="relative -mt-6 mx-3 rounded-3xl bg-white px-5 pb-1 pt-4">
                 <div className="flex gap-2">
                   <button
                     type="button"
