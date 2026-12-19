@@ -1962,9 +1962,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {/* Export report bottom sheet */}
       {showExportModal && (
-        <div className="animate-fade-in fixed inset-0 z-20 flex items-end justify-center bg-white/10 backdrop-blur-md sm:items-center" onClick={() => setShowExportModal(false)}>
+        <div className="animate-fade-in fixed inset-0 z-20 flex items-end justify-center bg-zinc-100/25 backdrop-blur-md sm:items-center" onClick={() => setShowExportModal(false)}>
           <div
-            className="animate-sheet-up w-full max-w-md rounded-t-3xl border border-white/60 bg-white/75 p-5 shadow-2xl backdrop-blur-2xl sm:rounded-3xl"
+            className="animate-sheet-up glass glass-clear w-full max-w-md rounded-t-3xl p-5 sm:rounded-3xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-4 flex items-center justify-between">
