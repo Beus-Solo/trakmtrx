@@ -1062,6 +1062,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
   const lensPointerDown = (e: ReactPointerEvent) => {
     const start = tabButtonRefs.current[activeTab]?.offsetLeft ?? tabIndicator.left;
+    window.clearTimeout(lensTimer.current);
+    setLensMoving(true);
     lensDrag.current = { x: e.clientX, id: e.pointerId, active: false, startLeft: start, left: start, raf: 0, vx: 0, lastX: e.clientX, lastT: e.timeStamp };
   };
   const lensPointerMove = (e: ReactPointerEvent) => {
@@ -1095,7 +1097,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       d.raf = requestAnimationFrame(() => {
         d.raf = 0;
         lens.style.transform = `translate3d(${d.left}px, 0, 0)`;
-        lens.style.setProperty('--lens-sx', String(Math.min(1 + Math.abs(d.vx) * 0.1, 1.12)));
+        lens.style.setProperty('--lens-sx', String(Math.min(1.16 + Math.abs(d.vx) * 0.1, 1.28)));
       });
     }
   };
@@ -1104,6 +1106,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     lensDrag.current = null;
     const bar = tabBarRef.current;
     const lens = lensRef.current;
+    if (d && !d.active) {
+      // A plain press (no drag): let the bubble settle back once the tab change has played.
+      window.clearTimeout(lensTimer.current);
+      lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
+      return;
+    }
     if (!d || !d.active || !bar || !lens) return;
     if (d.raf) cancelAnimationFrame(d.raf);
     if (bar.hasPointerCapture?.(e.pointerId)) bar.releasePointerCapture(e.pointerId);
@@ -1834,6 +1842,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             style={{ width: tabIndicator.width, transform: `translate3d(${tabIndicator.left}px, 0, 0)` }}
           >
             <span className="tab-lens-face absolute inset-0">
+              <span className="tab-lens-rest absolute inset-0 rounded-full" />
               <span className="tab-lens-glass absolute inset-0 rounded-full" />
             </span>
           </div>
