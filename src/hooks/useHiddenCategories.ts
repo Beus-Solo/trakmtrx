@@ -43,5 +43,22 @@ export const useHiddenCategories = (ownerId: string | null) => {
     await supabase.from('hidden_categories').insert({ user_id: ownerId, category: stored });
   };
 
-  return { hiddenCategories, hideCategory };
+  // Bringing back a category that was removed — needed so adding one again by hand really shows it.
+  // An older, unprefixed entry hid the name in both lists; re-showing it here keeps it hidden in the
+  // other list by turning that entry into a prefixed one for the other kind.
+  const unhideCategory = async (category: string, kind: 'bill' | 'shopping') => {
+    if (!ownerId) return;
+    const prefixed = `${kind}::${category}`;
+    const other = kind === 'bill' ? 'shopping' : 'bill';
+    const wasLegacy = hiddenCategories.includes(category);
+    setHiddenCategories(prev => {
+      const next = prev.filter(c => c !== prefixed && c !== category);
+      if (wasLegacy) next.push(`${other}::${category}`);
+      return next;
+    });
+    await supabase.from('hidden_categories').delete().eq('user_id', ownerId).in('category', [prefixed, category]);
+    if (wasLegacy) await supabase.from('hidden_categories').insert({ user_id: ownerId, category: `${other}::${category}` });
+  };
+
+  return { hiddenCategories, hideCategory, unhideCategory };
 };
