@@ -4,6 +4,9 @@
   html, body {
     @apply bg-zinc-100 text-slate-900 antialiased selection:bg-zinc-200;
   }
+  /* Own stacking context, so the ambient light layer can sit behind the page content but in front of
+     the plain page colour. */
+  #root { isolation: isolate; }
 }
 
 /* iOS Safari zooms the page whenever a focused form control's font-size is under 16px. Enforce
@@ -121,3 +124,38 @@
 /* Horizontally scrolling chip rows: still swipeable, but without the scrollbar line. */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---- Glass: frosted panels over a soft coloured light ---- */
+.glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.36));
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.glass-soft {
+  background: rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* ---- Ambient light: three soft colour pools behind the glass that change with the tab ----
+   The top of the screen stays pale on purpose, so it keeps matching the phone's status bar. */
+@property --a1 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --a2 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+@property --a3 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(75% 38% at 92% 34%, var(--a1), transparent 74%),
+    radial-gradient(70% 40% at 2% 58%, var(--a2), transparent 74%),
+    radial-gradient(95% 46% at 55% 98%, var(--a3), transparent 74%);
+  transition: --a1 900ms ease, --a2 900ms ease, --a3 900ms ease;
+}
+.ambient[data-tab='checklist'] { --a1: rgba(125, 211, 252, 0.85); --a2: rgba(134, 239, 172, 0.8); --a3: rgba(94, 234, 212, 0.75); }
+.ambient[data-tab='shopping'] { --a1: rgba(253, 164, 175, 0.85); --a2: rgba(253, 186, 116, 0.8); --a3: rgba(253, 230, 138, 0.85); }
+.ambient[data-tab='category'] { --a1: rgba(216, 180, 254, 0.8); --a2: rgba(249, 168, 212, 0.75); --a3: rgba(186, 230, 253, 0.85); }
