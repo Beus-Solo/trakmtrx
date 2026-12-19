@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -75,6 +75,11 @@ const toDateStr = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
 const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
+
+const inMonthOf = (dateStr: string, ref: Date) => {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
+};
 
 // A single comparable integer for "which calendar month", used to tell whether a transaction's
 // date falls on or after the month a recurring item was stopped in.
@@ -385,15 +390,39 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // diluted by days that haven't happened yet (and a future month has no average at all).
   const prevMonthDate = new Date(activeYear, activeMonth - 1, 1);
   const lastMonthShopping = useMemo(
-    () => transactions
-      .filter(t => {
-        if (t.kind !== 'shopping') return false;
-        const d = new Date(t.date + 'T00:00:00');
-        return d.getMonth() === prevMonthDate.getMonth() && d.getFullYear() === prevMonthDate.getFullYear();
-      })
-      .reduce((sum, t) => sum + t.amount, 0),
+    () => transactions.filter(t => t.kind === 'shopping' && inMonthOf(t.date, prevMonthDate)).reduce((sum, t) => sum + t.amount, 0),
     [transactions, activeYear, activeMonth] // eslint-disable-line react-hooks/exhaustive-deps
   );
+  const lastMonthBills = useMemo(
+    () => transactions.filter(t => t.kind !== 'shopping' && inMonthOf(t.date, prevMonthDate)).reduce((sum, t) => sum + t.amount, 0),
+    [transactions, activeYear, activeMonth] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const biggestUnpaid = uncheckedItems.reduce<Transaction | null>((best, t) => (!best || t.amount > best.amount ? t : best), null);
+  const topSpendCategory = useMemo(() => {
+    const sums = new Map<string, number>();
+    shoppingTransactions.forEach(t => {
+      const cat = t.category.trim() || 'Uncategorized';
+      sums.set(cat, (sums.get(cat) ?? 0) + t.amount);
+    });
+    return Array.from(sums.entries()).sort((x, y) => y[1] - x[1])[0] ?? null;
+  }, [shoppingTransactions]);
+  const busiestSpendDay = useMemo(() => {
+    const sums = new Map<string, number>();
+    shoppingTransactions.forEach(t => sums.set(t.date, (sums.get(t.date) ?? 0) + t.amount));
+    return Array.from(sums.entries()).sort((x, y) => y[1] - x[1])[0] ?? null;
+  }, [shoppingTransactions]);
+  // Only meaningful for the month in progress: the last 7 days up to and including today, which
+  // can reach back into the previous month.
+  const isCurrentMonth = activeYear === now.getFullYear() && activeMonth === now.getMonth();
+  const last7DaysSpend = (() => {
+    if (!isCurrentMonth) return null;
+    const dateKey = (d: Date) => toDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+    const from = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+    const to = dateKey(now);
+    return transactions
+      .filter(t => t.kind === 'shopping' && t.date >= from && t.date <= to)
+      .reduce((sum, t) => sum + t.amount, 0);
+  })();
   const largestSpend = shoppingTransactions.reduce((max, t) => Math.max(max, t.amount), 0);
   const nowAbsolute = now.getFullYear() * 12 + now.getMonth();
   const activeAbsoluteMonth = activeYear * 12 + activeMonth;
@@ -846,6 +875,47 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ];
         const spendDiff = shoppingTotal - lastMonthShopping;
         const lastMonthName = MONTHS[prevMonthDate.getMonth()].slice(0, 3);
+        const billsDiff = billsTotal - lastMonthBills;
+        const trendTone = (diff: number) => (diff > 0 ? 'text-rose-500' : diff < 0 ? 'text-emerald-600' : 'text-slate-400');
+        const trendIcon = (diff: number) =>
+          diff > 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : diff < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : null;
+        // Two detail lines under the stats. Always two per tab (with "—" when there is nothing to
+        // show) so both tabs keep the same card height.
+        const details: { label: string; tone: string; value: ReactNode }[] = isSpending
+          ? [
+              {
+                label: 'Top category',
+                tone: 'text-slate-700',
+                value: topSpendCategory ? `${topSpendCategory[0]} · ${fmt(topSpendCategory[1])}` : '—'
+              },
+              isCurrentMonth
+                ? { label: 'Last 7 days', tone: 'text-slate-700', value: fmt(last7DaysSpend ?? 0) }
+                : {
+                    label: 'Busiest day',
+                    tone: 'text-slate-700',
+                    value: busiestSpendDay ? `${shortDate(busiestSpendDay[0])} · ${fmt(busiestSpendDay[1])}` : '—'
+                  }
+            ]
+          : [
+              {
+                label: `Bills vs ${lastMonthName}`,
+                tone: lastMonthBills > 0 ? trendTone(billsDiff) : 'text-slate-400',
+                value:
+                  lastMonthBills > 0 ? (
+                    <span className="inline-flex items-center gap-1">
+                      {trendIcon(billsDiff)}
+                      {billsDiff === 0 ? 'Same' : `${fmt(Math.abs(billsDiff))} ${billsDiff > 0 ? 'more' : 'less'}`}
+                    </span>
+                  ) : (
+                    '—'
+                  )
+              },
+              {
+                label: 'Biggest unpaid',
+                tone: 'text-slate-700',
+                value: biggestUnpaid ? `${biggestUnpaid.name} · ${fmt(biggestUnpaid.amount)}` : '—'
+              }
+            ];
         return (
           <div className="rounded-3xl border border-white/70 bg-white/60 p-5 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
             <div className="flex items-center justify-between gap-2 text-slate-700">
@@ -894,6 +964,15 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 <div key={st.label} className={i > 0 ? 'border-l border-zinc-200 pl-4' : ''}>
                   <p className="text-xs text-slate-500">{st.label}</p>
                   <p className="text-sm font-semibold text-slate-800">{st.value}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 space-y-1.5 border-t border-zinc-100 pt-3 text-xs">
+              {details.map(d => (
+                <div key={d.label} className="flex h-5 items-center justify-between gap-3">
+                  <span className="shrink-0 text-slate-500">{d.label}</span>
+                  <span className={`min-w-0 truncate text-right font-medium ${d.tone}`}>{d.value}</span>
                 </div>
               ))}
             </div>
