@@ -155,7 +155,7 @@
   box-shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 8px 20px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 /* The lit rim: a 1px gradient edge, bright where light hits (top left, bottom right) and faint between. */
-.glass::before, .glass-item::before {
+.glass::before, .glass-item::before, .glass-dark::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -168,7 +168,7 @@
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 /* Fine grain, which hides gradient banding behind the blur and makes the surface feel physical. */
-.glass::after {
+.glass::after, .glass-dark::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -184,6 +184,34 @@
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
+
+/* Smoked glass: the dark amount area of the add sheet. Same rim, grain and highlight, on a dark tint. */
+.glass-dark {
+  position: relative;
+  background:
+    radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.16)), transparent 65%),
+    linear-gradient(160deg, var(--tint-a), var(--tint-b));
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 28px rgba(255, 255, 255, 0.04), 0 18px 40px rgba(0, 0, 0, 0.22);
+  transition: --spec 260ms ease;
+}
+.glass-dark::before { background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0.03) 62%, rgba(255, 255, 255, 0.3)); }
+.glass-dark::after { opacity: 0.1; }
+.glass-dark { --tint-a: rgba(48, 48, 54, 0.8); --tint-b: rgba(14, 14, 17, 0.92); }
+.glass-dark[data-kind='bill'] { --tint-a: rgba(42, 50, 64, 0.8); --tint-b: rgba(11, 15, 24, 0.93); }
+.glass-dark[data-kind='shopping'] { --tint-a: rgba(60, 54, 50, 0.8); --tint-b: rgba(19, 16, 14, 0.93); }
+/* A frostier, more opaque glass for the sheet's keypad panel, so digits stay crisp over the blurred page. */
+.glass-sheet {
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.5)), transparent 65%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.74));
+}
+/* Pills inside the sheet panel. */
+.glass-pill {
+  background: rgba(244, 244, 245, 0.7);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.6), 0 2px 8px rgba(15, 23, 42, 0.05);
+}
 /* Chromium only (Safari ignores url() filters in backdrop-filter): refract the backdrop at the rim. */
 .has-glass-refraction .glass-liquid {
   -webkit-backdrop-filter: url(#liquid-glass) blur(6px) saturate(1.8);
@@ -192,10 +220,12 @@
 /* No backdrop-filter, or the user asked for less transparency: a solid, still-lit panel with legible text. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass, .glass-item, .glass-soft { background: rgba(255, 255, 255, 0.9); }
+  .glass-dark { background: rgba(24, 24, 27, 0.96); }
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .glass-item, .glass-soft { background: rgba(255, 255, 255, 0.92); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass::after { display: none; }
+  .glass::after, .glass-dark::after { display: none; }
+  .glass-dark { background: rgb(24, 24, 27); }
 }
 
 /* ---- Ambient light: three soft colour pools behind the glass that change with the tab ----

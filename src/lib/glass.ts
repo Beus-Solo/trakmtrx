@@ -22,7 +22,7 @@ function initSpecular() {
     frame = 0;
     const e = last;
     if (!e) return;
-    const el = (e.target as Element | null)?.closest?.('.glass') as HTMLElement | null;
+    const el = (e.target as Element | null)?.closest?.('.glass, .glass-dark') as HTMLElement | null;
     if (active && active !== el) active.style.setProperty('--spec', '0');
     active = el;
     if (!el) return;
