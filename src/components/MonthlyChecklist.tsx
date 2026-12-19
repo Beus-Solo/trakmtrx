@@ -966,7 +966,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // The inline editor a row turns into after swiping it right: name and amount (and, for bills, whether
   // it repeats monthly), saved with the check button or Enter.
   const renderRowEditor = (t: Transaction) => (
-    <div className="flex items-center gap-2 bg-white/40 p-2.5">
+    <div className="flex min-h-[61.5px] items-center gap-2 bg-white/40 p-2.5">
       <input
         autoFocus
         value={rowDraft.name}
@@ -1479,7 +1479,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   {editingRowId === t.id ? (
                     renderRowEditor(t)
                   ) : (
-                  <div className="flex select-none items-center gap-2.5 p-2.5">
+                  <div className="flex min-h-[61.5px] select-none items-center gap-2.5 p-2.5">
                     <span className="w-10 shrink-0 pl-1 text-[10px] font-medium leading-tight text-slate-400">{shortDate(t.date)}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
@@ -1531,7 +1531,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           setExpandedTrendId(isTrendOpen ? null : t.id);
                         }
                       }}
-                      className={`flex select-none items-center gap-2.5 p-2.5 ${badge ? 'cursor-pointer' : ''}`}
+                      className={`flex min-h-[61.5px] select-none items-center gap-2.5 p-2.5 ${badge ? 'cursor-pointer' : ''}`}
                     >
                       <button
                         onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
