@@ -1046,7 +1046,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const tabBarRef = useRef<HTMLDivElement>(null);
   const [lensMoving, setLensMoving] = useState(false);
   const lensTimer = useRef<number | undefined>(undefined);
-  const lensDrag = useRef<{ x: number; id: number; active: boolean; lastX: number } | null>(null);
+  const lensDrag = useRef<{ x: number; id: number; active: boolean; startLeft: number; left: number; raf: number; vx: number; lastX: number; lastT: number } | null>(null);
   const firstTabRender = useRef(true);
   const lensJustDragged = useRef(false);
 
@@ -1054,12 +1054,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     if (firstTabRender.current) { firstTabRender.current = false; return; }
     setLensMoving(true);
     window.clearTimeout(lensTimer.current);
-    lensTimer.current = window.setTimeout(() => setLensMoving(false), 480);
+    lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
     return () => window.clearTimeout(lensTimer.current);
   }, [activeTab]);
 
   const lensPointerDown = (e: ReactPointerEvent) => {
-    lensDrag.current = { x: e.clientX, id: e.pointerId, active: false, lastX: e.clientX };
+    const start = tabButtonRefs.current[activeTab]?.offsetLeft ?? tabIndicator.left;
+    lensDrag.current = { x: e.clientX, id: e.pointerId, active: false, startLeft: start, left: start, raf: 0, vx: 0, lastX: e.clientX, lastT: e.timeStamp };
   };
   const lensPointerMove = (e: ReactPointerEvent) => {
     const d = lensDrag.current;
@@ -1067,7 +1068,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     const lens = lensRef.current;
     if (!d || d.id !== e.pointerId || !bar || !lens) return;
     if (!d.active) {
-      if (Math.abs(e.clientX - d.x) < 8) return;
+      if (Math.abs(e.clientX - d.x) < 6) return;
       d.active = true;
       cancelTabHold();
       bar.setPointerCapture?.(e.pointerId);
@@ -1075,19 +1076,26 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       setLensMoving(true);
       lens.dataset.dragging = 'true';
     }
-    const rect = bar.getBoundingClientRect();
+    // The lens moves by exactly how far the finger moved from where the drag began, so it never jumps.
     const buttons = TAB_ORDER.map(k => tabButtonRefs.current[k]).filter(Boolean) as HTMLButtonElement[];
     if (buttons.length === 0) return;
-    const width = tabIndicator.width;
-    const pad = width * 0.1; // keep the stretched bubble inside the bar
+    const width = tabButtonRefs.current[activeTab]?.offsetWidth ?? tabIndicator.width;
+    const pad = width * 0.06; // keep the stretched bubble inside the bar
     const minLeft = buttons[0].offsetLeft + pad;
     const maxLeft = buttons[buttons.length - 1].offsetLeft + buttons[buttons.length - 1].offsetWidth - width - pad;
-    const left = Math.max(minLeft, Math.min(maxLeft, e.clientX - rect.left - width / 2));
-    lens.style.transform = `translateX(${left}px)`;
-    // Stretch the bubble a little when it is moving fast.
-    const v = Math.abs(e.clientX - d.lastX);
-    lens.style.setProperty('--lens-sx', String(Math.min(1.08 + v * 0.015, 1.2)));
+    d.left = Math.max(minLeft, Math.min(maxLeft, d.startLeft + (e.clientX - d.x)));
+    const dt = Math.max(e.timeStamp - d.lastT, 1);
+    d.vx = d.vx * 0.6 + ((e.clientX - d.lastX) / dt) * 0.4; // px per ms, smoothed
     d.lastX = e.clientX;
+    d.lastT = e.timeStamp;
+    // One write per frame, straight to the compositor-friendly transform.
+    if (!d.raf) {
+      d.raf = requestAnimationFrame(() => {
+        d.raf = 0;
+        lens.style.transform = `translate3d(${d.left}px, 0, 0)`;
+        lens.style.setProperty('--lens-sx', String(Math.min(1.06 + Math.abs(d.vx) * 0.12, 1.18)));
+      });
+    }
   };
   const lensPointerEnd = (e: ReactPointerEvent) => {
     const d = lensDrag.current;
@@ -1095,30 +1103,35 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     const bar = tabBarRef.current;
     const lens = lensRef.current;
     if (!d || !d.active || !bar || !lens) return;
+    if (d.raf) cancelAnimationFrame(d.raf);
     if (bar.hasPointerCapture?.(e.pointerId)) bar.releasePointerCapture(e.pointerId);
-    // Settle on whichever tab the lens is mostly over.
-    const rect = bar.getBoundingClientRect();
-    const center = e.clientX - rect.left;
+    // Settle on the tab nearest to where the lens is heading: its position plus a little of its momentum.
+    const width = tabButtonRefs.current[activeTab]?.offsetWidth ?? tabIndicator.width;
+    const heading = d.left + width / 2 + d.vx * 140;
     let best: TabKey = activeTab;
     let bestDist = Infinity;
     TAB_ORDER.forEach(k => {
       const b = tabButtonRefs.current[k];
       if (!b) return;
-      const dist = Math.abs(b.offsetLeft + b.offsetWidth / 2 - center);
+      const dist = Math.abs(b.offsetLeft + b.offsetWidth / 2 - heading);
       if (dist < bestDist) { bestDist = dist; best = k; }
     });
+    const target = tabButtonRefs.current[best];
+    // Start the lens' own spring from where it is right now, then change the tab on the next frame so the
+    // page swap never competes with the first frames of the glide.
+    lens.style.transform = `translate3d(${d.left}px, 0, 0)`;
+    void lens.offsetWidth;
     delete lens.dataset.dragging;
     lens.style.removeProperty('--lens-sx');
-    const target = tabButtonRefs.current[best];
     if (target) {
-      lens.style.transform = `translateX(${target.offsetLeft}px)`;
+      lens.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
       lens.style.width = `${target.offsetWidth}px`;
     }
     lensJustDragged.current = true;
     window.setTimeout(() => { lensJustDragged.current = false; }, 60);
-    changeTab(best);
+    requestAnimationFrame(() => changeTab(best));
     window.clearTimeout(lensTimer.current);
-    lensTimer.current = window.setTimeout(() => setLensMoving(false), 480);
+    lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
   };
   const tabGestureProps = (tab: TabKey) => ({
     onPointerDown: (e: ReactPointerEvent) => {
@@ -1815,9 +1828,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             aria-hidden
             data-moving={lensMoving}
             className="tab-lens absolute inset-y-1"
-            style={{ width: tabIndicator.width, transform: `translateX(${tabIndicator.left}px)` }}
+            style={{ width: tabIndicator.width, transform: `translate3d(${tabIndicator.left}px, 0, 0)` }}
           >
-            <span className="tab-lens-face absolute inset-0 rounded-full" />
+            <span className="tab-lens-face absolute inset-0">
+              <span className="tab-lens-dark absolute inset-0 rounded-full" />
+              <span className="tab-lens-glass absolute inset-0 rounded-full" />
+            </span>
           </div>
           <button
             ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
