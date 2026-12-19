@@ -1768,7 +1768,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               height/top while the keyboard animates can never leave a gap of undimmed page
               showing through — any such gap shows this translucent blur, never raw page content. */}
           <div
-            className={`fixed inset-0 z-20 bg-white/10 backdrop-blur-md ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+            className={`fixed inset-0 z-20 bg-zinc-100/50 backdrop-blur-2xl ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
             onClick={() => closeAddSheet()}
           />
           {/* The sheet stays sized to its own content, positioned within the keyboard-aware visual
@@ -1784,7 +1784,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               className={`pointer-events-auto flex w-full max-w-md flex-col overflow-hidden shadow-2xl sm:rounded-3xl ${
                 sheetClosing ? 'animate-sheet-down' : 'animate-sheet-up'
               } ${
-                'h-full bg-zinc-100 sm:h-auto sm:max-h-full'
+                'h-full sm:h-auto sm:max-h-full'
               }`}
               style={{ paddingBottom: keyboardOpen ? ACCESSORY_BAR_INSET : undefined }}
             >
@@ -1793,7 +1793,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               <>
               {/* New item sheet (Spending and Checklist): a dark hero with the amount front and centre, over a white panel holding
                   the category / date pills, the keypad and the add button. */}
-              <div className="mt-3 flex flex-1 flex-col rounded-t-3xl bg-zinc-900 px-5 pb-12 pt-4 text-white">
+              <div data-kind={addKind} className="glass-dark mt-3 flex flex-1 flex-col rounded-t-3xl px-5 pb-12 pt-4 text-white">
                 <div className="relative flex items-center justify-center">
                   <button
                     onClick={() => closeAddSheet()}
@@ -1864,13 +1864,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 </div>
               </div>
 
-              <div className="relative -mt-6 rounded-t-3xl bg-white px-5 pb-6 pt-4">
+              <div className="glass glass-sheet relative -mt-6 rounded-t-3xl px-5 pb-6 pt-4">
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setSheetMode(m => (m === 'category' ? 'keypad' : 'category'))}
                     aria-expanded={sheetMode === 'category'}
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 text-sm font-medium text-slate-700"
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl glass-pill px-3.5 py-2.5 text-sm font-medium text-slate-700"
                   >
                     {category ? (
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${colorFor(category).chip}`}>
@@ -1883,7 +1883,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${sheetMode === 'category' ? 'rotate-180' : ''}`} />
                   </button>
                   {addKind === 'shopping' ? (
-                    <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-zinc-100 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+                    <div className="relative flex min-w-0 flex-1 items-center gap-2 rounded-2xl glass-pill px-3.5 py-2.5 text-sm font-medium text-slate-700">
                       <Calendar className="h-4 w-4 shrink-0 text-slate-400" />
                       <span className="min-w-0 flex-1 truncate">{shopDate ? shortDate(shopDate) : 'Today'}</span>
                       <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
@@ -1902,7 +1902,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       type="button"
                       onClick={() => setRecurring(r => !r)}
                       aria-pressed={recurring}
-                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors ${recurring ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-slate-700'}`}
+                      className={`flex min-w-0 flex-1 items-center gap-2 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition-colors ${recurring ? 'bg-zinc-900 text-white' : 'glass-pill text-slate-700'}`}
                     >
                       <Repeat className={`h-4 w-4 shrink-0 ${recurring ? 'text-white' : 'text-slate-400'}`} />
                       <span className="min-w-0 flex-1 truncate text-left">{recurring ? 'Every month' : "Don't repeat"}</span>
