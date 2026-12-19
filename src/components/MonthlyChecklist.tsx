@@ -1816,7 +1816,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             Hold or double-tap {activeTab === 'shopping' ? 'Spending' : activeTab === 'category' ? 'By Category' : 'Checklist'} to {activeTab === 'category' ? 'export' : 'add'}
           </p>
         )}
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-liquid p-1 text-sm font-medium">
+        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}
           className="relative flex min-w-0 flex-1 gap-1"
@@ -1834,7 +1834,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             style={{ width: tabIndicator.width, transform: `translate3d(${tabIndicator.left}px, 0, 0)` }}
           >
             <span className="tab-lens-face absolute inset-0">
-              <span className="tab-lens-dark absolute inset-0 rounded-full" />
               <span className="tab-lens-glass absolute inset-0 rounded-full" />
             </span>
           </div>
@@ -1842,7 +1841,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
             {...tabGestureProps('checklist')}
             className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
-              activeTab === 'checklist' ? (lensMoving ? 'text-slate-900' : 'text-white') : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'checklist' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'checklist' ? 'scale-95' : ''}`}
           >
             Checklist
@@ -1851,7 +1850,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ref={(el) => { tabButtonRefs.current.shopping = el ?? undefined; }}
             {...tabGestureProps('shopping')}
             className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
-              activeTab === 'shopping' ? (lensMoving ? 'text-slate-900' : 'text-white') : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'shopping' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'shopping' ? 'scale-95' : ''}`}
           >
             Spending
@@ -1860,7 +1859,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
             {...tabGestureProps('category')}
             className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
-              activeTab === 'category' ? (lensMoving ? 'text-slate-900' : 'text-white') : 'text-slate-500 hover:text-slate-700'
+              activeTab === 'category' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'category' ? 'scale-95' : ''}`}
           >
             By Category
