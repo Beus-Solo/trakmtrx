@@ -1533,12 +1533,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       }}
                       className={`flex min-h-[61.5px] select-none items-center gap-2.5 p-2.5 ${badge ? 'cursor-pointer' : ''}`}
                     >
+                      {canEdit && (
                       <button
                         onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
                         disabled={!canEdit}
                         aria-label="Mark as paid"
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-white ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
                       />
+                      )}
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
