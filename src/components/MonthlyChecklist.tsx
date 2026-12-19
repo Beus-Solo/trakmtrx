@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import SwipeDeleteRow from './SwipeDeleteRow';
 import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -1252,7 +1253,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               </div>
             </div>
 
-            <div className="mt-4 flex gap-1.5 overflow-x-auto border-t border-zinc-100 pt-4">
+            <div className="no-scrollbar mt-4 flex gap-1.5 overflow-x-auto border-t border-zinc-100 pt-4">
               {[1, 2, 3, 4, 5, 6].map(offset => {
                 const d = new Date(activeYear, activeMonth - offset, 1);
                 return (
@@ -1362,15 +1363,21 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               No shopping expenses logged yet this month. Tap + to add one.
             </div>
           ) : (
-            <div className="divide-y divide-white/40 overflow-hidden rounded-3xl border border-white/70 bg-white/60 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl">
+            <div
+              className="isolate divide-y divide-white/40 overflow-hidden rounded-3xl border border-white/70 bg-white/60 shadow-[0_2px_16px_rgba(15,23,42,0.07)] backdrop-blur-xl"
+              style={{ WebkitMaskImage: '-webkit-radial-gradient(white, black)' }}
+            >
               {shoppingTransactions.map((t, i) => {
                 const c = colorFor(t.category);
                 return (
-                  <div
+                  <SwipeDeleteRow
                     key={t.id}
-                    className="animate-rise-in flex items-center gap-2.5 px-4 py-3"
+                    disabled={!canEdit}
+                    onDelete={() => onDelete(t.id)}
+                    className="animate-rise-in"
                     style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
+                  <div className="flex items-center gap-2.5 px-4 py-3">
                     <span className="w-11 shrink-0 text-[11px] font-medium text-slate-400">{shortDate(t.date)}</span>
 
                     <div className="min-w-0 flex-1">
@@ -1401,16 +1408,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       <span className="shrink-0 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
                     )}
 
-                    {canEdit && (
-                      <button
-                        onClick={() => onDelete(t.id)}
-                        aria-label="Delete item"
-                        className="shrink-0 rounded-full p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
                   </div>
+                  </SwipeDeleteRow>
                 );
               })}
             </div>
@@ -1781,7 +1780,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 </div>
 
                 {quickCategories.length > 0 && (
-                  <div className="animate-rise-in -mx-1 mt-3 flex justify-center gap-2 overflow-x-auto px-1 pb-0.5" style={{ animationDelay: '260ms' }}>
+                  <div className="no-scrollbar animate-rise-in -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-0.5 [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto" style={{ animationDelay: '260ms' }}>
                     {quickCategories.map(c => (
                       <button
                         key={c}
@@ -1923,7 +1922,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   className="w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400 sm:text-sm"
                 />
                 {quickCategories.length > 0 && (
-                  <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-0.5">
+                  <div className="no-scrollbar -mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-0.5">
                     {quickCategories.map(c => (
                       <button
                         key={c}
