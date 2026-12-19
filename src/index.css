@@ -214,6 +214,7 @@
     radial-gradient(95% 46% at 55% 98%, var(--a3), transparent 74%);
   transition: --a1 900ms ease, --a2 900ms ease, --a3 900ms ease;
 }
-.ambient[data-tab='checklist'] { --a1: rgba(125, 211, 252, 0.85); --a2: rgba(134, 239, 172, 0.8); --a3: rgba(94, 234, 212, 0.75); }
-.ambient[data-tab='shopping'] { --a1: rgba(253, 164, 175, 0.85); --a2: rgba(253, 186, 116, 0.8); --a3: rgba(253, 230, 138, 0.85); }
-.ambient[data-tab='category'] { --a1: rgba(216, 180, 254, 0.8); --a2: rgba(249, 168, 212, 0.75); --a3: rgba(186, 230, 253, 0.85); }
+/* Glass tones: cool slate for Checklist, warm stone for Spending, faded zinc for By Category. */
+.ambient[data-tab='checklist'] { --a1: rgba(148, 163, 184, 0.62); --a2: rgba(203, 213, 225, 0.75); --a3: rgba(100, 116, 139, 0.4); }
+.ambient[data-tab='shopping'] { --a1: rgba(168, 162, 158, 0.58); --a2: rgba(214, 211, 209, 0.75); --a3: rgba(120, 113, 108, 0.38); }
+.ambient[data-tab='category'] { --a1: rgba(161, 161, 170, 0.55); --a2: rgba(228, 228, 231, 0.8); --a3: rgba(113, 113, 122, 0.36); }
