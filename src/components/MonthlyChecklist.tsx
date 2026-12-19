@@ -1095,7 +1095,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       d.raf = requestAnimationFrame(() => {
         d.raf = 0;
         lens.style.transform = `translate3d(${d.left}px, 0, 0)`;
-        lens.style.setProperty('--lens-sx', String(Math.min(1.06 + Math.abs(d.vx) * 0.12, 1.18)));
+        lens.style.setProperty('--lens-sx', String(Math.min(1 + Math.abs(d.vx) * 0.1, 1.12)));
       });
     }
   };
@@ -1830,7 +1830,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             ref={lensRef}
             aria-hidden
             data-moving={lensMoving}
-            className="tab-lens absolute inset-y-1"
+            className="tab-lens absolute inset-y-0"
             style={{ width: tabIndicator.width, transform: `translate3d(${tabIndicator.left}px, 0, 0)` }}
           >
             <span className="tab-lens-face absolute inset-0">
