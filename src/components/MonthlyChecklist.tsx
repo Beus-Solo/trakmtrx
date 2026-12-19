@@ -1048,11 +1048,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const lensTimer = useRef<number | undefined>(undefined);
   const lensDrag = useRef<{ x: number; id: number; active: boolean; startLeft: number; left: number; raf: number; vx: number; lastX: number; lastT: number } | null>(null);
   const firstTabRender = useRef(true);
+  const [veilKey, setVeilKey] = useState(0);
   const lensJustDragged = useRef(false);
 
   useEffect(() => {
     if (firstTabRender.current) { firstTabRender.current = false; return; }
     setLensMoving(true);
+    setVeilKey(k => k + 1);
     window.clearTimeout(lensTimer.current);
     lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
     return () => window.clearTimeout(lensTimer.current);
@@ -1805,6 +1807,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
 
       <div aria-hidden className="ambient" data-tab={activeTab} />
+      {veilKey > 0 && <div key={veilKey} aria-hidden className="tab-veil" />}
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
