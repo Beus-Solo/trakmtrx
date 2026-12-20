@@ -1828,6 +1828,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
+        {/* In Edit mode a pale glow pulses slowly around the bar and fades away outwards. */}
+        <div className="relative mx-auto w-full max-w-3xl">
+        <span aria-hidden className="dock-glow" data-on={canEdit} />
         <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}
@@ -1877,6 +1880,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           >
             By Category
           </button>
+        </div>
         </div>
         </div>
       </div>
