@@ -1051,6 +1051,27 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const lensDrag = useRef<{ x: number; id: number; active: boolean; startLeft: number; left: number; raf: number; vx: number; lastX: number; lastT: number } | null>(null);
   const firstTabRender = useRef(true);
   const [veilKey, setVeilKey] = useState(0);
+  // Bumped each time Edit mode switches on, to replay the wave through the tab bar.
+  const [waveKey, setWaveKey] = useState(0);
+  const firstEditRender = useRef(true);
+  const dockRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (firstEditRender.current) { firstEditRender.current = false; return; }
+    if (!canEdit) return;
+    setWaveKey(k => k + 1);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // The tabs rise one after another, like a wave passing through the bar, while the bar swells slightly.
+    TAB_ORDER.forEach((k, i) => {
+      tabButtonRefs.current[k]?.animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)', offset: 0.35 }, { transform: 'translateY(1.5px)', offset: 0.7 }, { transform: 'translateY(0)' }],
+        { duration: 640, delay: i * 90, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
+      );
+    });
+    dockRef.current?.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.025, 1.06)', offset: 0.4 }, { transform: 'scale(1)' }],
+      { duration: 700, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
+    );
+  }, [canEdit]);
   const lensJustDragged = useRef(false);
 
   useEffect(() => {
@@ -1828,7 +1849,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
+        <div ref={dockRef} className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
+        {waveKey > 0 && (
+          <span key={`sheen-${waveKey}`} aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-full">
+            <span className="dock-wave-sheen absolute inset-y-0 left-0 w-2/5" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.85) 45%, rgba(159,18,57,0.10) 60%, transparent)' }} />
+          </span>
+        )}
         <div
           ref={tabBarRef}
           className="relative flex min-w-0 flex-1 gap-1"
