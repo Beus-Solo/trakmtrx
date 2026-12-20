@@ -1060,6 +1060,27 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     if (!canEdit) return;
     setWaveKey(k => k + 1);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // A fluid wave runs down the screen: every card, row and control lifts and settles in turn, top first,
+    // as if a ripple were passing through the page. Each element's delay comes from how far down it is.
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-wave], .glass-item, .glass:not(.glass-dock)')).filter(
+      el => !el.parentElement?.closest('[data-wave], .glass-item, .glass:not(.glass-dock)') && !el.closest('.glass-dock'),
+    );
+    const vh = window.innerHeight;
+    panels.forEach(el => {
+      const top = el.getBoundingClientRect().top;
+      if (top > vh + 40 || top < -200) return;
+      const delay = (Math.max(top, 0) / vh) * 520;
+      el.animate(
+        [
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
+          { transform: 'translate3d(0, -9px, 0) scale(1.018, 1.01)', offset: 0.3 },
+          { transform: 'translate3d(0, 4px, 0) scale(0.996, 0.998)', offset: 0.62 },
+          { transform: 'translate3d(0, -1.5px, 0) scale(1.002)', offset: 0.82 },
+          { transform: 'translate3d(0, 0, 0) scale(1)' },
+        ],
+        { duration: 820, delay, easing: 'cubic-bezier(0.32, 0.8, 0.4, 1)' },
+      );
+    });
     // The tabs rise one after another, like a wave passing through the bar, while the bar swells slightly.
     TAB_ORDER.forEach((k, i) => {
       tabButtonRefs.current[k]?.animate(
@@ -1216,7 +1237,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   return (
     <div className="flex flex-1 flex-col space-y-5 pb-32">
       {/* Year switcher */}
-      <div className="flex items-center justify-center gap-3">
+      <div data-wave className="flex items-center justify-center gap-3">
         <button
           onClick={goToPrevYear}
           aria-label="Previous year"
@@ -1237,6 +1258,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       {/* Month carousel */}
       <div
         ref={monthWrapperRef}
+        data-wave
         className="overflow-hidden select-none"
         style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: activeTab === 'category' ? 20 : 8, touchAction: 'pan-y', cursor: 'grab' }}
         onPointerDown={handleCarouselPointerDown}
@@ -1843,12 +1865,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
 
       <div aria-hidden className="ambient" data-tab={activeTab} />
-      {waveKey > 0 && (
-        <div key={waveKey} aria-hidden className="edit-wave">
-          <span />
-          <span />
-        </div>
-      )}
+      {waveKey > 0 && <div key={waveKey} aria-hidden className="edit-liquid" />}
       {veilKey > 0 && <div key={veilKey} aria-hidden className="tab-veil" />}
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
@@ -1861,11 +1878,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </p>
         )}
         <div ref={dockRef} className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
-        {waveKey > 0 && (
-          <span key={`sheen-${waveKey}`} aria-hidden className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-full">
-            <span className="dock-wave-sheen absolute inset-y-0 left-0 w-2/5" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.85) 45%, rgba(159,18,57,0.10) 60%, transparent)' }} />
-          </span>
-        )}
         <div
           ref={tabBarRef}
           className="relative flex min-w-0 flex-1 gap-1"
