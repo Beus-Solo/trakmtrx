@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Wallet, Settings, Eye, EyeOff } from 'lucide-react';
+import { Wallet, Settings, Eye } from 'lucide-react';
 
 interface Props {
   onOpenSettings: () => void;
@@ -22,21 +22,20 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
             <Wallet className="h-4.5 w-4.5" />
           </div>
           <span className="text-lg font-semibold tracking-tight text-slate-900">TRAKMTRX</span>
-          {canToggleViewMode && (
+          {/* The eye only shows while you can edit: dark red, open, and pulsing. Double-tap a tab to switch back. */}
+          {canToggleViewMode && !viewMode && (
             <button
               onClick={onToggleViewMode}
-              aria-pressed={!viewMode}
-              aria-label={viewMode ? 'Switch to Edit mode' : 'Switch to View mode'}
-              title={viewMode ? 'View mode: tap to edit' : 'Edit mode: tap to browse in View mode'}
-              className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-300 ${
-                viewMode ? 'text-slate-400 hover:text-slate-600' : 'text-rose-800 hover:text-rose-900'
-              }`}
+              aria-label="Switch to View mode"
+              title="Edit mode: tap to browse in View mode"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-rose-800 hover:text-rose-900"
             >
-              {/* Open dark-red eye while you can edit, a closed grey eye while you are only viewing. */}
-              <span key={viewMode ? 'view' : 'edit'} className="relative flex">
-                {!viewMode && animate && <span aria-hidden className="animate-eye-ring absolute inset-[-2px] rounded-full border border-rose-800/50" />}
-                <span className={`flex ${animate ? (viewMode ? 'animate-eye-shut' : 'animate-eye-open') : ''}`}>
-                  {viewMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />}
+              <span className="relative flex">
+                <span aria-hidden className="animate-eye-ring-loop absolute inset-[-2px] rounded-full border border-rose-800/45" />
+                <span className={`flex ${animate ? 'animate-eye-open' : ''}`}>
+                  <span className="animate-eye-pulse flex">
+                    <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  </span>
                 </span>
               </span>
             </button>
