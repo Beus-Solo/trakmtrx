@@ -1051,53 +1051,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const lensDrag = useRef<{ x: number; id: number; active: boolean; startLeft: number; left: number; raf: number; vx: number; lastX: number; lastT: number } | null>(null);
   const firstTabRender = useRef(true);
   const [veilKey, setVeilKey] = useState(0);
-  // Bumped each time Edit mode switches on, to replay the wave through the tab bar.
-  const [waveKey, setWaveKey] = useState(0);
-  const firstEditRender = useRef(true);
-  const dockRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (firstEditRender.current) { firstEditRender.current = false; return; }
-    if (!canEdit) return;
-    setWaveKey(k => k + 1);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // A fluid wave runs down the screen: every card, row and control lifts and settles in turn, top first,
-    // as if a ripple were passing through the page. Each element's delay comes from how far down it is.
-    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-wave], .glass-item, .glass:not(.glass-dock)')).filter(
-      el => !el.parentElement?.closest('[data-wave], .glass-item, .glass:not(.glass-dock)') && !el.closest('.glass-dock'),
-    );
-    const vh = window.innerHeight;
-    panels.forEach(el => {
-      const top = el.getBoundingClientRect().top;
-      if (top > vh + 40 || top < -200) return;
-      const delay = (Math.max(top, 0) / vh) * 520;
-      el.animate(
-        [
-          { transform: 'translate3d(0, 0, 0) scale(1)' },
-          { transform: 'translate3d(0, -9px, 0) scale(1.018, 1.01)', offset: 0.3 },
-          { transform: 'translate3d(0, 4px, 0) scale(0.996, 0.998)', offset: 0.62 },
-          { transform: 'translate3d(0, -1.5px, 0) scale(1.002)', offset: 0.82 },
-          { transform: 'translate3d(0, 0, 0) scale(1)' },
-        ],
-        { duration: 820, delay, easing: 'cubic-bezier(0.32, 0.8, 0.4, 1)' },
-      );
-    });
-    // The tabs rise one after another, like a wave passing through the bar, while the bar swells slightly.
-    TAB_ORDER.forEach((k, i) => {
-      tabButtonRefs.current[k]?.animate(
-        [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)', offset: 0.35 }, { transform: 'translateY(1.5px)', offset: 0.7 }, { transform: 'translateY(0)' }],
-        { duration: 640, delay: 480 + i * 90, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
-      );
-    });
-    dockRef.current?.animate(
-      [{ transform: 'scale(1)' }, { transform: 'scale(1.025, 1.06)', offset: 0.4 }, { transform: 'scale(1)' }],
-      { duration: 700, delay: 480, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
-    );
-    // The tab bar glows for a moment once the wave reaches it.
-    dockRef.current?.animate(
-      [{ offset: 0.35, boxShadow: '0 0 0 1px rgba(159, 18, 57, 0.28), 0 0 26px 6px rgba(159, 18, 57, 0.26), 0 0 60px 12px rgba(255, 255, 255, 0.6)' }],
-      { duration: 1100, delay: 480, easing: 'ease-out' },
-    );
-  }, [canEdit]);
   const lensJustDragged = useRef(false);
 
   useEffect(() => {
@@ -1237,7 +1190,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   return (
     <div className="flex flex-1 flex-col space-y-5 pb-32">
       {/* Year switcher */}
-      <div data-wave className="flex items-center justify-center gap-3">
+      <div className="flex items-center justify-center gap-3">
         <button
           onClick={goToPrevYear}
           aria-label="Previous year"
@@ -1258,7 +1211,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       {/* Month carousel */}
       <div
         ref={monthWrapperRef}
-        data-wave
         className="overflow-hidden select-none"
         style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: activeTab === 'category' ? 20 : 8, touchAction: 'pan-y', cursor: 'grab' }}
         onPointerDown={handleCarouselPointerDown}
@@ -1865,11 +1817,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
 
       <div aria-hidden className="ambient" data-tab={activeTab} />
-      {waveKey > 0 && <div key={waveKey} aria-hidden className="edit-liquid" />}
       {veilKey > 0 && <div key={veilKey} aria-hidden className="tab-veil" />}
 
+      {/* Edit mode glow: a soft aura rises from under the tab bar and breathes while you can edit, fading out above it. */}
+      <div aria-hidden className="edit-aura" data-on={canEdit} />
+
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
+      <div className={`pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pt-14 transition-colors duration-500 ${canEdit ? 'bg-transparent' : 'bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent'}`} style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
         {!showAddModal && !showExportModal && (onToggleViewMode || actionForTab(activeTab)) && (
           <p className="pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400">
             {actionForTab(activeTab) ? `Hold to ${activeTab === 'category' ? 'export' : 'add'}` : ''}
@@ -1877,7 +1831,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
-        <div ref={dockRef} className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
+        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}
           className="relative flex min-w-0 flex-1 gap-1"
