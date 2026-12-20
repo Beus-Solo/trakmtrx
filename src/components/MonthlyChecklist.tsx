@@ -1819,8 +1819,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       <div aria-hidden className="ambient" data-tab={activeTab} />
       {veilKey > 0 && <div key={veilKey} aria-hidden className="tab-veil" />}
 
-      {/* Edit mode glow: a soft aura rises from under the tab bar and breathes while you can edit, fading out above it. */}
-      <div aria-hidden className="edit-aura" data-on={canEdit} />
+      {/* Edit mode glow: a faint red liquid glow rises from under the tab bar and keeps flowing while you can edit, fading out above it. */}
+      <div aria-hidden className="edit-aura" data-on={canEdit}>
+        <span className="aura-blob aura-base" />
+        <span className="aura-blob aura-a" />
+        <span className="aura-blob aura-b" />
+        <span className="aura-blob aura-c" />
+      </div>
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className={`pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pt-14 transition-colors duration-500 ${canEdit ? 'bg-transparent' : 'bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent'}`} style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
