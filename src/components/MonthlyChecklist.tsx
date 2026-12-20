@@ -1064,12 +1064,17 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     TAB_ORDER.forEach((k, i) => {
       tabButtonRefs.current[k]?.animate(
         [{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)', offset: 0.35 }, { transform: 'translateY(1.5px)', offset: 0.7 }, { transform: 'translateY(0)' }],
-        { duration: 640, delay: i * 90, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
+        { duration: 640, delay: 480 + i * 90, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
       );
     });
     dockRef.current?.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(1.025, 1.06)', offset: 0.4 }, { transform: 'scale(1)' }],
-      { duration: 700, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
+      { duration: 700, delay: 480, easing: 'cubic-bezier(0.3, 0.9, 0.4, 1)' },
+    );
+    // The tab bar glows for a moment once the wave reaches it.
+    dockRef.current?.animate(
+      [{ offset: 0.35, boxShadow: '0 0 0 1px rgba(159, 18, 57, 0.28), 0 0 26px 6px rgba(159, 18, 57, 0.26), 0 0 60px 12px rgba(255, 255, 255, 0.6)' }],
+      { duration: 1100, delay: 480, easing: 'ease-out' },
     );
   }, [canEdit]);
   const lensJustDragged = useRef(false);
@@ -1838,6 +1843,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
 
       <div aria-hidden className="ambient" data-tab={activeTab} />
+      {waveKey > 0 && (
+        <div key={waveKey} aria-hidden className="edit-wave">
+          <span />
+          <span />
+        </div>
+      )}
       {veilKey > 0 && <div key={veilKey} aria-hidden className="tab-veil" />}
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
