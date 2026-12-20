@@ -1051,6 +1051,21 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const lensDrag = useRef<{ x: number; id: number; active: boolean; startLeft: number; left: number; raf: number; vx: number; lastX: number; lastT: number } | null>(null);
   const firstTabRender = useRef(true);
   const [veilKey, setVeilKey] = useState(0);
+  // The help line above the tab bar only appears while you are using the bar, then fades away.
+  const [hintVisible, setHintVisible] = useState(false);
+  const hintTimer = useRef<number | undefined>(undefined);
+  const showHint = () => {
+    setHintVisible(true);
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setHintVisible(false), 3600);
+  };
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
+  const firstHintRender = useRef(true);
+  useEffect(() => {
+    if (firstHintRender.current) { firstHintRender.current = false; return; }
+    showHint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, canEdit]);
   const lensJustDragged = useRef(false);
 
   useEffect(() => {
@@ -1822,13 +1837,16 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
         {!showAddModal && !showExportModal && (onToggleViewMode || actionForTab(activeTab)) && (
-          <p className="pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400">
+          <p
+            aria-hidden={!hintVisible}
+            className={`pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400 transition-all duration-500 ${hintVisible ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'}`}
+          >
             {actionForTab(activeTab) ? `Hold to ${activeTab === 'category' ? 'export' : 'add'}` : ''}
             {actionForTab(activeTab) && onToggleViewMode ? ' · ' : ''}
             {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
-        <div className="relative mx-auto w-full max-w-3xl">
+        <div className="relative mx-auto w-full max-w-3xl" onPointerDown={showHint}>
         <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}
