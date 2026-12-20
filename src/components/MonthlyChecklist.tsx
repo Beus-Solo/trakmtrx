@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import SwipeDeleteRow from './SwipeDeleteRow';
+import { ChecklistIcon, SpendingIcon, CategoryIcon } from './TabIcons';
 import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -204,7 +205,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   useLayoutEffect(() => {
     const measure = () => {
       const el = tabButtonRefs.current[activeTab];
-      if (el) setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+      if (!el) return;
+      if (dockResizing.current && lensRef.current) {
+        lensRef.current.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`;
+        lensRef.current.style.width = `${el.offsetWidth}px`;
+        return;
+      }
+      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
     };
     measure();
     window.addEventListener('resize', measure);
@@ -1060,6 +1067,43 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     hintTimer.current = window.setTimeout(() => setHintVisible(false), 3600);
   };
   useEffect(() => () => window.clearTimeout(hintTimer.current), []);
+  // Scrolling down shrinks the tab bar to a small bar of icons; scrolling back up (or reaching the top) restores it.
+  const [dockCompact, setDockCompact] = useState(false);
+  const dockResizing = useRef(false);
+  const dockResizeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    let last = window.scrollY;
+    let queued = false;
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const y = window.scrollY;
+        const dy = y - last;
+        if (Math.abs(dy) < 6) return;
+        last = y;
+        setDockCompact(y >= 40 && dy > 0);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const firstCompactRender = useRef(true);
+  useEffect(() => {
+    if (firstCompactRender.current) { firstCompactRender.current = false; return; }
+    // While the bar changes size the lens tracks it directly (no state, no spring) and settles at the end.
+    dockResizing.current = true;
+    if (lensRef.current) lensRef.current.dataset.resizing = 'true';
+    window.clearTimeout(dockResizeTimer.current);
+    dockResizeTimer.current = window.setTimeout(() => {
+      dockResizing.current = false;
+      if (lensRef.current) delete lensRef.current.dataset.resizing;
+      const el = tabButtonRefs.current[activeTab];
+      if (el) setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+    }, 520);
+    return () => window.clearTimeout(dockResizeTimer.current);
+  }, [dockCompact]);
   const firstHintRender = useRef(true);
   useEffect(() => {
     if (firstHintRender.current) { firstHintRender.current = false; return; }
@@ -1836,7 +1880,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
-        {!showAddModal && !showExportModal && (onToggleViewMode || actionForTab(activeTab)) && (
+        {!showAddModal && !showExportModal && !dockCompact && (onToggleViewMode || actionForTab(activeTab)) && (
           <p
             aria-hidden={!hintVisible}
             className={`pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400 transition-all duration-500 ${hintVisible ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'}`}
@@ -1846,8 +1890,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
-        <div className="relative mx-auto w-full max-w-3xl" onPointerDown={showHint}>
-        <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
+        <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} onPointerDown={showHint}>
+        <div className="pointer-events-auto relative mx-auto flex w-full items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}
           className="relative flex min-w-0 flex-1 gap-1"
@@ -1872,29 +1916,32 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           <button
             ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
             {...tabGestureProps('checklist')}
-            className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
+            className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'checklist' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'checklist' ? 'scale-95' : ''}`}
           >
-            Checklist
+            <span className="tab-label">Checklist</span>
+            <span className="tab-icon"><ChecklistIcon className="h-5 w-5" /></span>
           </button>
           <button
             ref={(el) => { tabButtonRefs.current.shopping = el ?? undefined; }}
             {...tabGestureProps('shopping')}
-            className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
+            className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'shopping' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'shopping' ? 'scale-95' : ''}`}
           >
-            Spending
+            <span className="tab-label">Spending</span>
+            <span className="tab-icon"><SpendingIcon className="h-5 w-5" /></span>
           </button>
           <button
             ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
             {...tabGestureProps('category')}
-            className={`relative z-10 flex-1 select-none whitespace-nowrap rounded-full py-3 transition-[color,transform] duration-300 [-webkit-touch-callout:none] ${
+            className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'category' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'category' ? 'scale-95' : ''}`}
           >
-            By Category
+            <span className="tab-label">By Category</span>
+            <span className="tab-icon"><CategoryIcon className="h-5 w-5" /></span>
           </button>
         </div>
         </div>
