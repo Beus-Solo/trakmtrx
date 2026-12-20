@@ -58,6 +58,8 @@ interface Props {
   onAddCategory: (name: string, kind: 'bill' | 'shopping') => void;
   recurringStops: Map<string, number>;
   onStopRecurring: (itemKey: string, stopAbsolute: number) => void;
+  /** Double-tapping a tab flips between Edit and View mode, when this is set. */
+  onToggleViewMode?: () => void;
 }
 
 const itemKey = (name: string, category: string) => `${name.trim().toLowerCase()}|${category.trim().toLowerCase()}`;
@@ -161,7 +163,7 @@ function RingProgress({ pct, over, size = 108, stroke = 10 }: { pct: number; ove
   );
 }
 
-export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, onUnhideCategory, customCategories, onAddCategory, recurringStops, onStopRecurring }: Props) {
+export default function MonthlyChecklist({ transactions, onAdd, onDelete, onToggleChecked, onUpdate, canEdit, hiddenCategories, onHideCategory, onUnhideCategory, customCategories, onAddCategory, recurringStops, onStopRecurring, onToggleViewMode }: Props) {
   const now = new Date();
   const [activeMonth, setActiveMonth] = useState(now.getMonth());
   const [activeYear, setActiveYear] = useState(now.getFullYear());
@@ -1027,7 +1029,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const lastTabTap = useRef<{ tab: TabKey; at: number } | null>(null);
   const [holdingTab, setHoldingTab] = useState<TabKey | null>(null);
 
-  // What holding / double-tapping a tab does: add a bill or expense (edit mode), or export from By Category.
+  // Holding a tab adds a bill or expense (edit mode) or exports (By Category); double-tapping flips Edit / View mode.
   type TabAction = { run: () => void } | null;
   const actionForTab = (tab: TabKey): TabAction => {
     if (tab === 'category') return categoryTotals.length > 0 ? { run: openExportModal } : null;
@@ -1173,11 +1175,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         tabHold.current = null;
         return;
       }
-      const action = actionForTab(tab);
       const last = lastTabTap.current;
-      if (action && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
+      if (onToggleViewMode && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
         lastTabTap.current = null;
-        action.run();
+        navigator.vibrate?.(12);
+        onToggleViewMode();
         return;
       }
       lastTabTap.current = { tab, at: Date.now() };
@@ -1819,9 +1821,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
-        {!showAddModal && !showExportModal && (activeTab === 'category' ? categoryTotals.length > 0 : canEdit) && (
+        {!showAddModal && !showExportModal && (onToggleViewMode || actionForTab(activeTab)) && (
           <p className="pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400">
-            Hold or double-tap {activeTab === 'shopping' ? 'Spending' : activeTab === 'category' ? 'By Category' : 'Checklist'} to {activeTab === 'category' ? 'export' : 'add'}
+            {actionForTab(activeTab) ? `Hold to ${activeTab === 'category' ? 'export' : 'add'}` : ''}
+            {actionForTab(activeTab) && onToggleViewMode ? ' · ' : ''}
+            {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
         <div className="pointer-events-auto relative mx-auto flex w-full max-w-3xl items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
