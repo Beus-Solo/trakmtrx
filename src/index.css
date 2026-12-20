@@ -138,6 +138,17 @@
   .animate-eye-shut { animation: eye-shut 320ms ease-out both; transform-origin: center; }
   .animate-eye-ring { animation: eye-ring 760ms ease-out both; }
 
+  /* The Edit mode eye keeps pulsing: it swells and brightens, and a ring ripples out, over and over. */
+  @keyframes eye-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.8; }
+    50% { transform: scale(1.14); opacity: 1; }
+  }
+  @keyframes eye-ring-loop {
+    0% { transform: scale(0.7); opacity: 0.5; }
+    70%, 100% { transform: scale(2); opacity: 0; }
+  }
+  .animate-eye-pulse { animation: eye-pulse 2.8s ease-in-out infinite; transform-origin: center; }
+  .animate-eye-ring-loop { animation: eye-ring-loop 2.8s ease-out infinite; }
   .animate-pop { animation: pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
   /* A digit being typed: the amount nudges up and settles. */
@@ -280,25 +291,47 @@
   .glass-dark { background: rgb(24, 24, 27); }
 }
 
-/* ---- Ambient light: three soft colour pools behind the glass that change with the tab ----
-   The top of the screen stays pale on purpose, so it keeps matching the phone's status bar. */
-@property --a1 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
-@property --a2 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
-@property --a3 { syntax: '<color>'; inherits: false; initial-value: rgba(0, 0, 0, 0); }
+/* ---- Ambient light: soft colour pools behind the glass that change with the tab and never stop moving ----
+   Two oversized layers carry the pools and turn slowly in opposite directions, so the light drifts across the
+   whole screen. The top of the screen fades back to pale, so it keeps matching the phone's status bar. */
+@property --a1 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+@property --a2 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
+@property --a3 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
 .ambient {
   position: fixed;
   inset: 0;
   margin: 0; /* the page's space-y would otherwise leave a 20px gap at the bottom */
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(75% 38% at 92% 34%, var(--a1), transparent 74%),
-    radial-gradient(70% 40% at 2% 58%, var(--a2), transparent 74%),
-    radial-gradient(95% 46% at 55% 98%, var(--a3), transparent 74%);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
   transition: --a1 900ms ease, --a2 900ms ease, --a3 900ms ease;
 }
-/* Glass tones: cool slate for Checklist, warm stone for Spending, faded zinc for By Category. */
-.ambient[data-tab='checklist'] { --a1: rgba(148, 163, 184, 0.62); --a2: rgba(203, 213, 225, 0.75); --a3: rgba(100, 116, 139, 0.4); }
+.ambient::before, .ambient::after {
+  content: '';
+  position: absolute;
+  inset: -60%;
+  will-change: transform;
+}
+.ambient::before {
+  background:
+    radial-gradient(circle 46vmax at 72% 34%, var(--a1), transparent 70%),
+    radial-gradient(circle 44vmax at 24% 64%, var(--a2), transparent 70%);
+}
+.ambient::after {
+  background:
+    radial-gradient(circle 50vmax at 52% 78%, var(--a3), transparent 70%),
+    radial-gradient(circle 34vmax at 30% 26%, var(--a2), transparent 70%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ambient-turn { to { transform: rotate(360deg); } }
+  @keyframes ambient-turn-back { to { transform: rotate(-360deg); } }
+  .ambient::before { animation: ambient-turn 140s linear infinite; }
+  .ambient::after { animation: ambient-turn-back 200s linear infinite; }
+}
+/* Glass tones: warm stone for Checklist and Spending, faded zinc for By Category. */
+.ambient[data-tab='checklist'] { --a1: rgba(168, 162, 158, 0.58); --a2: rgba(214, 211, 209, 0.75); --a3: rgba(120, 113, 108, 0.38); }
 .ambient[data-tab='shopping'] { --a1: rgba(168, 162, 158, 0.58); --a2: rgba(214, 211, 209, 0.75); --a3: rgba(120, 113, 108, 0.38); }
 .ambient[data-tab='category'] { --a1: rgba(161, 161, 170, 0.55); --a2: rgba(228, 228, 231, 0.8); --a3: rgba(113, 113, 122, 0.36); }
 
