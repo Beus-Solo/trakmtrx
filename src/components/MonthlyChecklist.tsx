@@ -1052,11 +1052,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const firstTabRender = useRef(true);
   const [veilKey, setVeilKey] = useState(0);
   // Bumped each time Edit mode switches on, to replay the wave through the tab bar.
+  const [waveKey, setWaveKey] = useState(0);
   const firstEditRender = useRef(true);
   const dockRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (firstEditRender.current) { firstEditRender.current = false; return; }
     if (!canEdit) return;
+    setWaveKey(k => k + 1);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // A fluid wave runs down the screen: every card, row and control lifts and settles in turn, top first,
     // as if a ripple were passing through the page. Each element's delay comes from how far down it is.
@@ -1863,6 +1865,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       </div>
 
       <div aria-hidden className="ambient" data-tab={activeTab} />
+      {waveKey > 0 && <div key={waveKey} aria-hidden className="edit-liquid" />}
       {veilKey > 0 && <div key={veilKey} aria-hidden className="tab-veil" />}
 
       {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
