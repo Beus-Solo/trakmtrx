@@ -84,6 +84,7 @@ export default function Dashboard() {
           onAddCategory={addCustomCategory}
           recurringStops={recurringStops}
           onStopRecurring={stopRecurring}
+          onToggleViewMode={canEdit ? () => setViewMode(v => !v) : undefined}
         />
       </main>
       {showSettings && (
