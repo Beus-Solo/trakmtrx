@@ -138,34 +138,17 @@
   .animate-eye-shut { animation: eye-shut 320ms ease-out both; transform-origin: center; }
   .animate-eye-ring { animation: eye-ring 760ms ease-out both; }
 
-  /* Edit mode: a band of liquid glass sweeps down the screen. Its edges are wavy, it tilts as it moves, and
-     it softly blurs whatever it passes over. No colour, just glass and motion. */
-  @keyframes liquid-pass {
-    0% { transform: translateY(-46vh) rotate(-3.5deg); opacity: 0; }
-    12% { opacity: 1; }
-    88% { opacity: 1; }
-    100% { transform: translateY(112vh) rotate(2.5deg); opacity: 0; }
+  /* Edit mode aura: it rises and brightens when Edit mode switches on, then breathes slowly. */
+  @keyframes aura-in {
+    0% { opacity: 0; transform: translateY(46px) scale(0.88, 0.7); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
   }
-  .edit-liquid {
-    position: fixed;
-    left: -12%;
-    right: -12%;
-    top: 0;
-    height: 40vh;
-    z-index: 4;
-    pointer-events: none;
-    -webkit-backdrop-filter: blur(5px) saturate(1.25) brightness(1.05);
-    backdrop-filter: blur(5px) saturate(1.25) brightness(1.05);
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0));
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0%2C20 L0%2C9 C18%2C-2 32%2C-2 48%2C8 S80%2C19 100%2C6 L100%2C20 Z'/%3E%3C/svg%3E"), linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0%2C0 L0%2C11 C20%2C22 34%2C22 50%2C12 S82%2C2 100%2C13 L100%2C0 Z'/%3E%3C/svg%3E");
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0%2C20 L0%2C9 C18%2C-2 32%2C-2 48%2C8 S80%2C19 100%2C6 L100%2C20 Z'/%3E%3C/svg%3E"), linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0%2C0 L0%2C11 C20%2C22 34%2C22 50%2C12 S82%2C2 100%2C13 L100%2C0 Z'/%3E%3C/svg%3E");
-    -webkit-mask-size: 100% 46px, 100% calc(100% - 90px), 100% 46px;
-    mask-size: 100% 46px, 100% calc(100% - 90px), 100% 46px;
-    -webkit-mask-position: top, center, bottom;
-    mask-position: top, center, bottom;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    animation: liquid-pass 1150ms cubic-bezier(0.45, 0.05, 0.4, 1) both;
+  @keyframes aura-breathe {
+    0%, 100% { opacity: 1; transform: scale(1, 1); }
+    50% { opacity: 0.78; transform: scale(1.05, 1.1); }
+  }
+  .edit-aura[data-on='true'] {
+    animation: aura-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both, aura-breathe 5.5s ease-in-out 900ms infinite;
   }
   .animate-pop { animation: pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 
@@ -317,6 +300,7 @@
 .ambient {
   position: fixed;
   inset: 0;
+  margin: 0; /* the page's space-y would otherwise leave a 20px gap at the bottom */
   z-index: -1;
   pointer-events: none;
   background:
@@ -368,3 +352,24 @@
 @media (prefers-reduced-motion: reduce) {
   .tab-lens, .tab-lens-face, .tab-lens-rest, .tab-lens-glass { transition-duration: 0ms !important; }
 }
+
+/* ---- Edit mode aura: a soft glow behind the tab bar, like the glow under the controls in voice mode. It
+   starts at the bottom of the screen and fades out shortly above the bar. ---- */
+.edit-aura {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(170px + env(safe-area-inset-bottom, 0px));
+  z-index: 9;
+  margin: 0; /* the page lays its children out with space-y, which would lift this off the screen edge */
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  background:
+    radial-gradient(62% 78% at 50% 100%, rgba(88, 120, 172, 0.55), rgba(88, 120, 172, 0.22) 52%, transparent 80%),
+    radial-gradient(46% 62% at 12% 100%, rgba(118, 138, 172, 0.34), transparent 72%),
+    radial-gradient(46% 62% at 88% 100%, rgba(118, 138, 172, 0.34), transparent 72%);
+  transition: opacity 600ms ease;
+}
+.edit-aura[data-on='true'] { opacity: 1; }
