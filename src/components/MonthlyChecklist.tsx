@@ -1573,14 +1573,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               {shoppingTransactions.map((t, i) => {
                 const c = colorFor(t.category);
                 return (
-                  <div key={t.id} className="relative animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}>
-                  {canEdit && <span aria-hidden className="card-glow" style={{ animationDelay: `${-i * 0.9}s` }} />}
                   <SwipeDeleteRow
+                    key={t.id}
                     disabled={!canEdit}
                     locked={editingRowId === t.id}
                     onDelete={() => onDelete(t.id)}
                     onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
-                    className="glass-item rounded-2xl"
+                    className="animate-rise-in glass-item rounded-2xl"
+                    style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
                   >
                   {editingRowId === t.id ? (
                     renderRowEditor(t)
@@ -1597,7 +1597,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   </div>
                   )}
                   </SwipeDeleteRow>
-                  </div>
                 );
               })}
             </div>
@@ -1618,8 +1617,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 const isTrendOpen = expandedTrendId === t.id;
                 return (
                   <div key={t.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}>
-                    <div className="relative">
-                    {canEdit && <span aria-hidden className="card-glow" style={{ animationDelay: `${-i * 0.9}s` }} />}
                     <SwipeDeleteRow
                       disabled={!canEdit}
                       locked={editingRowId === t.id}
@@ -1675,7 +1672,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     </div>
                     )}
                     </SwipeDeleteRow>
-                    </div>
 
                     {isTrendOpen && (trend.lastMonth || trend.lastYear) && (
                       <div className="mt-1 space-y-1 rounded-2xl border border-white/60 bg-white/50 px-3 py-2 text-xs backdrop-blur-lg">
