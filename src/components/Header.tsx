@@ -1,4 +1,4 @@
-import { Wallet, Settings, Eye } from 'lucide-react';
+import { Wallet, Settings, Eye, EyeOff } from 'lucide-react';
 
 interface Props {
   onOpenSettings: () => void;
@@ -19,14 +19,17 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
           {canToggleViewMode && (
             <button
               onClick={onToggleViewMode}
-              aria-pressed={viewMode}
-              aria-label={viewMode ? 'Turn off View mode' : 'Turn on View mode'}
-              title={viewMode ? 'View mode is on — tap to switch back to editing' : 'Tap to browse in View mode'}
-              className={`flex h-6 w-6 items-center justify-center rounded-full ${
-                viewMode ? 'bg-slate-900/10 text-slate-700' : 'text-slate-400 hover:bg-slate-900/5 hover:text-slate-600'
+              aria-pressed={!viewMode}
+              aria-label={viewMode ? 'Switch to Edit mode' : 'Switch to View mode'}
+              title={viewMode ? 'View mode: tap to edit' : 'Edit mode: tap to browse in View mode'}
+              className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-300 ${
+                viewMode ? 'text-slate-400 hover:text-slate-600' : 'text-rose-800 hover:text-rose-900'
               }`}
             >
-              <Eye className="h-3.5 w-3.5" />
+              {/* Open dark-red eye while you can edit, a closed grey eye while you are only viewing. */}
+              <span key={viewMode ? 'view' : 'edit'} className="animate-pop flex">
+                {viewMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" strokeWidth={2.2} />}
+              </span>
             </button>
           )}
         </div>
