@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
+import QuickAddSection from './QuickAddSection';
 
 interface Viewer {
   id: string;
@@ -219,6 +220,8 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             You have view-only access to this budget.
           </div>
         )}
+
+        {canEdit && <QuickAddSection />}
 
         <button
           onClick={signOut}
