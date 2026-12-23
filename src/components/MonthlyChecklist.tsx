@@ -169,7 +169,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const now = new Date();
   const [activeMonth, setActiveMonth] = useState(now.getMonth());
   const [activeYear, setActiveYear] = useState(now.getFullYear());
-  const [activeTab, setActiveTab] = useState<TabKey>('checklist');
+  const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [tabDirection, setTabDirection] = useState<'left' | 'right'>('right');
 
   // Animate the content wrapper's height across a tab switch instead of snapping instantly:
@@ -1090,21 +1090,47 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  // The bar rests as a row of icons. Touching a tab opens its name beside the icon for a moment, then it folds
+  // back. Scrolling down folds it at once.
+  const [openTab, setOpenTab] = useState<TabKey | null>(null);
+  const openTabTimer = useRef<number | undefined>(undefined);
+  const expandTab = (tab: TabKey) => {
+    setOpenTab(tab);
+    window.clearTimeout(openTabTimer.current);
+    openTabTimer.current = window.setTimeout(() => setOpenTab(null), 2600);
+  };
+  useEffect(() => () => window.clearTimeout(openTabTimer.current), []);
+  useEffect(() => {
+    if (dockCompact) { window.clearTimeout(openTabTimer.current); setOpenTab(null); }
+  }, [dockCompact]);
   const firstCompactRender = useRef(true);
   useEffect(() => {
     if (firstCompactRender.current) { firstCompactRender.current = false; return; }
-    // While the bar changes size the lens tracks it directly (no state, no spring) and settles at the end.
+    // While the bar changes size the lens follows the active tab frame by frame (no state, no spring) and
+    // settles at the end.
     dockResizing.current = true;
-    if (lensRef.current) lensRef.current.dataset.resizing = 'true';
+    const lens = lensRef.current;
+    if (lens) lens.dataset.resizing = 'true';
+    let raf = 0;
+    const follow = () => {
+      const el = tabButtonRefs.current[activeTab];
+      if (el && lens && !lensDrag.current?.active) {
+        lens.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`;
+        lens.style.width = `${el.offsetWidth}px`;
+      }
+      raf = requestAnimationFrame(follow);
+    };
+    raf = requestAnimationFrame(follow);
     window.clearTimeout(dockResizeTimer.current);
     dockResizeTimer.current = window.setTimeout(() => {
+      cancelAnimationFrame(raf);
       dockResizing.current = false;
-      if (lensRef.current) delete lensRef.current.dataset.resizing;
+      if (lens) delete lens.dataset.resizing;
       const el = tabButtonRefs.current[activeTab];
       if (el) setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
     }, 520);
-    return () => window.clearTimeout(dockResizeTimer.current);
-  }, [dockCompact]);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(dockResizeTimer.current); };
+  }, [dockCompact, openTab, activeTab]);
   const firstHintRender = useRef(true);
   useEffect(() => {
     if (firstHintRender.current) { firstHintRender.current = false; return; }
@@ -1200,7 +1226,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     }
     lensJustDragged.current = true;
     window.setTimeout(() => { lensJustDragged.current = false; }, 60);
-    requestAnimationFrame(() => changeTab(best));
+    requestAnimationFrame(() => { expandTab(best); changeTab(best); });
     window.clearTimeout(lensTimer.current);
     lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
   };
@@ -1242,6 +1268,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         return;
       }
       lastTabTap.current = { tab, at: Date.now() };
+      expandTab(tab);
       changeTab(tab);
     },
   });
@@ -1917,42 +1944,46 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           <button
             ref={(el) => { tabButtonRefs.current.dashboard = el ?? undefined; }}
             {...tabGestureProps('dashboard')}
+            data-open={openTab === 'dashboard'}
             className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'dashboard' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'dashboard' ? 'scale-95' : ''}`}
           >
-            <span className="tab-label">Dashboard</span>
             <span className="tab-icon"><DashboardIcon className="h-5 w-5" /></span>
+            <span className="tab-label">Dashboard</span>
           </button>
           <button
             ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
             {...tabGestureProps('checklist')}
+            data-open={openTab === 'checklist'}
             className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'checklist' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'checklist' ? 'scale-95' : ''}`}
           >
-            <span className="tab-label">Checklist</span>
             <span className="tab-icon"><ChecklistIcon className="h-5 w-5" /></span>
+            <span className="tab-label">Checklist</span>
           </button>
           <button
             ref={(el) => { tabButtonRefs.current.shopping = el ?? undefined; }}
             {...tabGestureProps('shopping')}
+            data-open={openTab === 'shopping'}
             className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'shopping' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'shopping' ? 'scale-95' : ''}`}
           >
-            <span className="tab-label">Spending</span>
             <span className="tab-icon"><SpendingIcon className="h-5 w-5" /></span>
+            <span className="tab-label">Spending</span>
           </button>
           <button
             ref={(el) => { tabButtonRefs.current.category = el ?? undefined; }}
             {...tabGestureProps('category')}
+            data-open={openTab === 'category'}
             className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
               activeTab === 'category' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
             } ${holdingTab === 'category' ? 'scale-95' : ''}`}
           >
-            <span className="tab-label">By Category</span>
             <span className="tab-icon"><CategoryIcon className="h-5 w-5" /></span>
+            <span className="tab-label">By Category</span>
           </button>
         </div>
         </div>
