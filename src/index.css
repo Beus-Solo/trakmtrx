@@ -678,12 +678,14 @@ html.dark .glass-soft {
    Light mode keeps the clear white liquid glass. Form sheets keep their own darker frost. ---- */
 html.dark {
   --accent: #cdff4d;
+  --accent-2: #3ff0c4; /* the second colour that lime blends into */
+  --accent-grad: linear-gradient(135deg, var(--accent), var(--accent-2));
   --accent-soft: rgba(205, 255, 77, 0.14);
 }
 html.dark .glass:not(.glass-sheet):not(.glass-clear),
 html.dark .glass-item,
 html.dark .glass-soft {
-  background: #111113;
+  background: linear-gradient(135deg, rgba(205, 255, 77, 0.07), rgba(63, 240, 196, 0.05)), #111113;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-color: transparent;
@@ -696,17 +698,17 @@ html.dark .glass-item::before { display: none; }
    Their text (white in light mode) is already remapped to near-black, so it reads well on lime. */
 html.dark .bg-slate-900,
 html.dark .bg-slate-900\/85,
-html.dark .bg-zinc-900 { background-color: var(--accent); }
+html.dark .bg-zinc-900 { background-color: var(--accent); background-image: var(--accent-grad); }
 /* The tab bar: the lens is a soft lime wash at rest and a solid lime bubble while pressed. */
-html.dark .tab-lens-rest { background: var(--accent-soft); box-shadow: none; }
-html.dark .tab-lens-glass { background: var(--accent); box-shadow: 0 8px 24px rgba(205, 255, 77, 0.25); }
+html.dark .tab-lens-rest { background: linear-gradient(135deg, rgba(205, 255, 77, 0.2), rgba(63, 240, 196, 0.15)); box-shadow: none; }
+html.dark .tab-lens-glass { background: var(--accent-grad); box-shadow: 0 8px 24px rgba(63, 240, 196, 0.28); }
 html.dark .tab-btn.text-slate-900 { color: var(--accent); }
 html.dark .tab-lens[data-moving='true'] ~ .tab-btn.text-slate-900,
 html.dark .dock-shell:has(.tab-lens[data-moving='true']) .tab-btn.text-slate-900 { color: #0a0a0a; }
 /* Colour comes from the accent, not from drifting light: the ambient pools fade to a faint lime glow at the bottom. */
 html.dark .ambient[data-tab='checklist'],
 html.dark .ambient[data-tab='shopping'],
-html.dark .ambient[data-tab='category'] { --a1: rgba(0, 0, 0, 0); --a2: rgba(0, 0, 0, 0); --a3: rgba(205, 255, 77, 0.07); }
+html.dark .ambient[data-tab='category'] { --a1: rgba(0, 0, 0, 0); --a2: rgba(63, 240, 196, 0.05); --a3: rgba(205, 255, 77, 0.07); }
 /* Form sheets: near-black, no tint. */
 html.dark .glass-sheet { background: #0c0c0e; }
 html.dark .glass-pill { background: #17171a; box-shadow: none; }
@@ -715,3 +717,6 @@ html.dark .glass-dark[data-kind='bill'],
 html.dark .glass-dark[data-kind='shopping'] { --tint-a: rgba(18, 18, 20, 0.9); --tint-b: rgba(6, 6, 7, 0.96); }
 /* The Edit mode eye is the one bright red note. */
 html.dark .eye-edit { color: #ff5d73; }
+html.dark .glass-dock:not(.glass-sheet):not(.glass-clear) {
+  background: linear-gradient(135deg, rgba(205, 255, 77, 0.1), rgba(63, 240, 196, 0.08)), #111113;
+}
