@@ -30,3 +30,14 @@ export function CategoryIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function DashboardIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <rect x="3.5" y="3.5" width="7.5" height="9" rx="2.2" />
+      <rect x="13" y="3.5" width="7.5" height="5.5" rx="2.2" />
+      <rect x="3.5" y="14.5" width="7.5" height="6" rx="2.2" />
+      <rect x="13" y="11" width="7.5" height="9.5" rx="2.2" />
+    </svg>
+  );
+}

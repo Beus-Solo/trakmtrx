@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import SwipeDeleteRow from './SwipeDeleteRow';
-import { ChecklistIcon, SpendingIcon, CategoryIcon } from './TabIcons';
+import DashboardView from './DashboardView';
+import { DashboardIcon, ChecklistIcon, SpendingIcon, CategoryIcon } from './TabIcons';
 import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -10,8 +11,8 @@ import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewpo
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-type TabKey = 'checklist' | 'shopping' | 'category';
-const TAB_ORDER: TabKey[] = ['checklist', 'shopping', 'category'];
+type TabKey = 'dashboard' | 'checklist' | 'shopping' | 'category';
+const TAB_ORDER: TabKey[] = ['dashboard', 'checklist', 'shopping', 'category'];
 
 const CATEGORY_COLORS = [
   { dot: 'bg-emerald-400', bar: 'bg-emerald-400', chip: 'bg-emerald-50 text-emerald-700' },
@@ -1039,6 +1040,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // Double-tapping a tab adds a bill or expense (edit mode) or exports (By Category); holding flips Edit / View mode.
   type TabAction = { run: () => void } | null;
   const actionForTab = (tab: TabKey): TabAction => {
+    if (tab === 'dashboard') return null;
     if (tab === 'category') return categoryTotals.length > 0 ? { run: openExportModal } : null;
     if (!canEdit) return null;
     return { run: () => openAddSheet(tab === 'shopping' ? 'shopping' : 'bill') };
@@ -1269,7 +1271,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       <div
         ref={monthWrapperRef}
         className="overflow-hidden select-none"
-        style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: activeTab === 'category' ? 20 : 8, touchAction: 'pan-y', cursor: 'grab' }}
+        style={{ width: MONTH_STRIP_W, marginLeft: 'auto', marginRight: 'auto', marginBottom: activeTab === 'category' || activeTab === 'dashboard' ? 20 : 8, touchAction: 'pan-y', cursor: 'grab' }}
         onPointerDown={handleCarouselPointerDown}
         onPointerMove={handleCarouselPointerMove}
         onPointerUp={endCarouselDrag}
@@ -1319,7 +1321,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       {/* Summary card — specific to the open tab (Checklist or Spending); hidden on By Category,
           which has its own totals and uses the room instead. Both versions share one layout and
           height so switching tabs doesn't make the page below jump. */}
-      {activeTab !== 'category' && (() => {
+      {activeTab !== 'category' && activeTab !== 'dashboard' && (() => {
         const isSpending = activeTab === 'shopping';
         const stats = isSpending
           ? [
@@ -1454,7 +1456,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       >
       <div key={activeTab} ref={tabContentRef} className={tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}>
 
-      {activeTab === 'category' ? (
+      {activeTab === 'dashboard' ? (
+        <DashboardView transactions={transactions} month={activeMonth} year={activeYear} fmt={fmt} colorFor={colorFor} />
+      ) : activeTab === 'category' ? (
         <div className="space-y-4">
           {/* Which kind of item to break down: Checklist (bills) or Spending */}
           <div className="glass-soft flex gap-1 rounded-full p-1 text-sm font-medium">
@@ -1910,6 +1914,16 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               <span className="tab-lens-glass absolute inset-0 rounded-full" />
             </span>
           </div>
+          <button
+            ref={(el) => { tabButtonRefs.current.dashboard = el ?? undefined; }}
+            {...tabGestureProps('dashboard')}
+            className={`tab-btn relative z-10 flex-1 select-none whitespace-nowrap rounded-full [-webkit-touch-callout:none] ${
+              activeTab === 'dashboard' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-700'
+            } ${holdingTab === 'dashboard' ? 'scale-95' : ''}`}
+          >
+            <span className="tab-label">Dashboard</span>
+            <span className="tab-icon"><DashboardIcon className="h-5 w-5" /></span>
+          </button>
           <button
             ref={(el) => { tabButtonRefs.current.checklist = el ?? undefined; }}
             {...tabGestureProps('checklist')}
