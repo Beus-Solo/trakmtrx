@@ -694,21 +694,20 @@ html.dark .glass-soft {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.26), inset 0 8px 12px -8px rgba(255, 255, 255, 0.2);
 }
 
-/* ---- Space grey glass, dark mode only: tiles, chips and the tab bar get a cool space grey tint over the black.
-   Light mode keeps the clear white liquid glass. ---- */
-html.dark .glass,
-html.dark .glass-item {
-  background:
-    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.16)), transparent 65%),
-    radial-gradient(130% 75% at 16% -10%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 58%),
-    linear-gradient(145deg, rgba(128, 133, 146, 0.24), rgba(86, 90, 102, 0.1));
-}
-html.dark .glass-dock {
-  background:
-    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.16)), transparent 65%),
-    radial-gradient(120% 140% at 14% -30%, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%),
-    linear-gradient(160deg, rgba(128, 133, 146, 0.22), rgba(86, 90, 102, 0.09));
-}
+/* ---- Dark mode: tiles, chips and the tab bar are solid space grey, with no tint, no light edges and no sheen.
+   Light mode keeps the clear white liquid glass. Form sheets keep their own darker frost. ---- */
+html.dark .glass:not(.glass-sheet):not(.glass-clear),
+html.dark .glass-item,
 html.dark .glass-soft {
-  background: linear-gradient(160deg, rgba(128, 133, 146, 0.22), rgba(86, 90, 102, 0.09));
+  background: #2b2c31;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: none;
 }
+html.dark .glass:not(.glass-sheet):not(.glass-clear)::before,
+html.dark .glass:not(.glass-sheet):not(.glass-clear)::after,
+html.dark .glass-item::before { display: none; }
+/* The lens in the tab bar: a slightly lighter grey patch at rest, a lighter grey bubble while pressed. */
+html.dark .tab-lens-rest { background: #3b3c42; box-shadow: none; }
+html.dark .tab-lens-glass { background: #4a4b52; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
