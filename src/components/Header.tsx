@@ -28,7 +28,7 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
               onClick={onToggleViewMode}
               aria-label="Switch to View mode"
               title="Edit mode: tap to browse in View mode"
-              className="flex h-6 w-6 items-center justify-center rounded-full text-rose-800 hover:text-rose-900"
+              className="eye-edit flex h-6 w-6 items-center justify-center rounded-full text-rose-800 hover:text-rose-900"
             >
               <span className="relative flex">
                 <span aria-hidden className="animate-eye-ring-loop absolute inset-[-2px] rounded-full border border-rose-800/45" />

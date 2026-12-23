@@ -7,8 +7,18 @@
          matches the light page (zinc-100), and the Spending sheet keeps a matching pale top so the
          strip blends in. Login swaps it for its own hero colour while it shows. -->
     <meta name="theme-color" content="#f4f4f5" />
-    <!-- The app is light-only; declaring it stops browsers that auto-darken pages from inverting it. -->
+    <!-- Light by default; the dark look is switched in Settings (class "dark" on <html>). Browsers that auto-darken
+         pages are told not to. The script applies a saved dark choice before first paint so there is no flash. -->
     <meta name="color-scheme" content="light" />
+    <script>
+      try {
+        var t = localStorage.getItem('trakmtrx-theme');
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#18181b');
+        }
+      } catch (e) {}
+    </script>
     <title>TRAKMTRX</title>
     <meta name="description" content="A personal monthly budget tracker with real-time sync and category tracking." />
     <meta property="og:title" content="TRAKMTRX" />

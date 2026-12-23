@@ -1,9 +1,10 @@
 import { useState, FormEvent } from 'react';
-import { X, Trash2, UserPlus, LogOut, Pencil, Eye } from 'lucide-react';
+import { X, Trash2, UserPlus, LogOut, Pencil, Eye, Sun, Moon, SunMoon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
+import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
 
 interface Viewer {
   id: string;
@@ -26,6 +27,9 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
   const isAnonymous = (user as any)?.is_anonymous === true;
   useLockBodyScroll(true);
   const { height: visualViewportHeight, top: visualViewportTop, keyboardOpen } = useVisualViewport();
+
+  const [theme, setTheme] = useState<ThemePreference>(getThemePreference);
+  const chooseTheme = (next: ThemePreference) => { setTheme(next); setThemePreference(next); };
 
   const [inviteUsername, setInviteUsername] = useState('');
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -101,6 +105,26 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
         <p className="mb-4 truncate text-xs text-slate-500">
           Signed in as {user?.email ? emailToUsername(user.email) : 'anonymous session'}
         </p>
+
+        <div className="mb-5">
+          <p className="mb-2 text-sm font-medium text-slate-800">Appearance</p>
+          <p className="mb-3 text-xs text-slate-500">Choose a light or dark look, or let it follow your iPhone.</p>
+          <div className="flex gap-1 rounded-full border border-white/40 bg-white/25 p-1 text-sm font-medium backdrop-blur-lg">
+            {([['light', 'Light', Sun], ['dark', 'Dark', Moon], ['system', 'Auto', SunMoon]] as const).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => chooseTheme(value)}
+                aria-pressed={theme === value}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 transition-colors ${
+                  theme === value ? 'bg-slate-900/85 text-white shadow-sm backdrop-blur-md' : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {canEdit && (
           <div className="mb-5">

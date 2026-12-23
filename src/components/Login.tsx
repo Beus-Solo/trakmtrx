@@ -51,12 +51,16 @@ export default function Login() {
     const prevBody = document.body.style.background;
     const prevHtml = document.documentElement.style.background;
     const prevTheme = getThemeColor();
+    // The sign-in screen has its own dark look in either mode.
+    const wasDark = document.documentElement.classList.contains('dark');
+    document.documentElement.classList.remove('dark');
     document.body.style.background = '#0f172a';
     document.documentElement.style.background = '#0f172a';
     setThemeColor('#0f172a');
     return () => {
       document.body.style.background = prevBody;
       document.documentElement.style.background = prevHtml;
+      if (wasDark) document.documentElement.classList.add('dark');
       if (prevTheme !== undefined) setThemeColor(prevTheme);
     };
   }, []);
