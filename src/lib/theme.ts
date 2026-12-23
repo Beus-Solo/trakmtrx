@@ -3,7 +3,7 @@ import { setThemeColor } from './themeColor';
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 const KEY = 'trakmtrx-theme';
-const PAGE_COLOR = { light: '#f4f4f5', dark: '#18181b' };
+const PAGE_COLOR = { light: '#f4f4f5', dark: '#000000' };
 
 export const getThemePreference = (): ThemePreference => {
   try {
