@@ -716,6 +716,8 @@ html.dark .glass-soft {
 html.dark .glass:not(.glass-sheet):not(.glass-clear)::before,
 html.dark .glass:not(.glass-sheet):not(.glass-clear)::after,
 html.dark .glass-item::before { display: none; }
+/* The bill and expense cards sit a step lighter than the other tiles, so the list stands out from the page. */
+html.dark .glass-item { background: #1b1b1f; }
 /* Solid accent for every dark "primary" element: buttons, the logo tile, the selected month, small check dots.
    Their text (white in light mode) is already remapped to near-black, so it reads well on lime. */
 html.dark .bg-slate-900,
