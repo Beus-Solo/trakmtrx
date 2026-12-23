@@ -603,3 +603,93 @@ html.dark, html.dark body { background-color: #000; }
 html.dark .glass-dark { --tint-a: rgba(34, 34, 38, 0.62); --tint-b: rgba(6, 6, 8, 0.8); }
 html.dark .glass-dark[data-kind='bill'] { --tint-a: rgba(30, 36, 46, 0.62); --tint-b: rgba(5, 7, 12, 0.82); }
 html.dark .glass-dark[data-kind='shopping'] { --tint-a: rgba(40, 36, 33, 0.62); --tint-b: rgba(8, 7, 6, 0.82); }
+
+/* ====================================================================================================
+   Liquid glass pass: panels, tiles and the tab bar are more see-through, with a curved sheen across the
+   top-left, a lit inner edge that wraps the shape (so it reads as a thick lens of glass) and stronger colour
+   behind it. Sheets that hold forms keep their denser frost so text stays easy to read.
+   ==================================================================================================== */
+.glass,
+.glass-item {
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.5)), transparent 65%),
+    radial-gradient(130% 75% at 16% -10%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.14));
+  -webkit-backdrop-filter: blur(16px) saturate(2) brightness(1.06);
+  backdrop-filter: blur(16px) saturate(2) brightness(1.06);
+  box-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 8px 18px rgba(15, 23, 42, 0.06),
+    0 22px 44px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 14px 22px -14px rgba(255, 255, 255, 0.85),
+    inset 0 -12px 18px -12px rgba(255, 255, 255, 0.4),
+    inset 0 0 28px rgba(255, 255, 255, 0.14);
+}
+.glass-item {
+  -webkit-backdrop-filter: blur(12px) saturate(1.8) brightness(1.05);
+  backdrop-filter: blur(12px) saturate(1.8) brightness(1.05);
+  box-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 8px 20px rgba(15, 23, 42, 0.06),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.38),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    inset 0 10px 16px -12px rgba(255, 255, 255, 0.8),
+    inset 0 -8px 14px -10px rgba(255, 255, 255, 0.35);
+}
+.glass-dock {
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.5)), transparent 65%),
+    radial-gradient(120% 140% at 14% -30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08));
+  -webkit-backdrop-filter: blur(10px) saturate(2.2) brightness(1.08);
+  backdrop-filter: blur(10px) saturate(2.2) brightness(1.08);
+}
+.glass-soft {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2));
+  -webkit-backdrop-filter: blur(12px) saturate(1.9) brightness(1.05);
+  backdrop-filter: blur(12px) saturate(1.9) brightness(1.05);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 8px 12px -8px rgba(255, 255, 255, 0.7);
+}
+
+html.dark .glass,
+html.dark .glass-item {
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.16)), transparent 65%),
+    radial-gradient(130% 75% at 16% -10%, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.035));
+  -webkit-backdrop-filter: blur(18px) saturate(1.9) brightness(1.15);
+  backdrop-filter: blur(18px) saturate(1.9) brightness(1.15);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.5),
+    0 10px 22px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 0 14px 22px -14px rgba(255, 255, 255, 0.28),
+    inset 0 -12px 18px -12px rgba(255, 255, 255, 0.09),
+    inset 0 0 28px rgba(255, 255, 255, 0.04);
+}
+html.dark .glass-item {
+  -webkit-backdrop-filter: blur(14px) saturate(1.8) brightness(1.12);
+  backdrop-filter: blur(14px) saturate(1.8) brightness(1.12);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.5),
+    0 8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 10px 16px -12px rgba(255, 255, 255, 0.24),
+    inset 0 -8px 14px -10px rgba(255, 255, 255, 0.07);
+}
+html.dark .glass-dock {
+  background:
+    radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(var(--spec) * 0.16)), transparent 65%),
+    radial-gradient(120% 140% at 14% -30%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  -webkit-backdrop-filter: blur(12px) saturate(2.2) brightness(1.18);
+  backdrop-filter: blur(12px) saturate(2.2) brightness(1.18);
+}
+html.dark .glass-soft {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.26), inset 0 8px 12px -8px rgba(255, 255, 255, 0.2);
+}
