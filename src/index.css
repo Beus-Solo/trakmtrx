@@ -291,9 +291,10 @@
   .glass-dark { background: rgb(24, 24, 27); }
 }
 
-/* ---- Ambient light: soft colour pools behind the glass that change with the tab and never stop moving ----
-   Two oversized layers carry the pools and turn slowly in opposite directions, so the light drifts across the
-   whole screen. The top of the screen fades back to pale, so it keeps matching the phone's status bar. */
+/* ---- Ambient light: soft colour pools behind the glass that change with the tab ----
+   (They used to drift around the screen forever; that constant full-screen animation made the page flash when
+   returning to the app on iPhone, so the pools now stay still.) The top of the screen fades back to pale, so
+   it keeps matching the phone's status bar. */
 @property --a1 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
 @property --a2 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
 @property --a3 { syntax: '<color>'; inherits: true; initial-value: rgba(0, 0, 0, 0); }
@@ -312,7 +313,6 @@
   content: '';
   position: absolute;
   inset: -60%;
-  will-change: transform;
 }
 .ambient::before {
   background:
@@ -323,12 +323,6 @@
   background:
     radial-gradient(circle 50vmax at 52% 78%, var(--a3), transparent 70%),
     radial-gradient(circle 34vmax at 30% 26%, var(--a2), transparent 70%);
-}
-@media (prefers-reduced-motion: no-preference) {
-  @keyframes ambient-turn { to { transform: rotate(360deg); } }
-  @keyframes ambient-turn-back { to { transform: rotate(-360deg); } }
-  .ambient::before { animation: ambient-turn 140s linear infinite; }
-  .ambient::after { animation: ambient-turn-back 200s linear infinite; }
 }
 /* Glass tones: warm stone for Checklist and Spending, faded zinc for By Category. */
 .ambient[data-tab='checklist'] { --a1: rgba(168, 162, 158, 0.58); --a2: rgba(214, 211, 209, 0.75); --a3: rgba(120, 113, 108, 0.38); }
@@ -711,3 +705,9 @@ html.dark .glass-item::before { display: none; }
 /* The lens in the tab bar: a slightly lighter grey patch at rest, a lighter grey bubble while pressed. */
 html.dark .tab-lens-rest { background: #3b3c42; box-shadow: none; }
 html.dark .tab-lens-glass { background: #4a4b52; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+
+/* While the app is in the background, and for a moment after you come back, every animation is paused, so the
+   looping ones (the Edit mode eye) do not restart in a burst the instant iOS brings the page back. */
+html.app-paused *, html.app-paused *::before, html.app-paused *::after {
+  animation-play-state: paused !important;
+}

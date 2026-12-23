@@ -45,7 +45,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       hadUser.current = has;
-      setUser(nextUser);
+      // supabase-js announces the session again every time the app comes back to the foreground. If it is the same
+      // person, keep the existing user object, so nothing downstream reloads or re-renders for no reason.
+      setUser(prev => (prev && nextUser && prev.id === nextUser.id ? prev : nextUser));
       setLoading(false);
     };
 
