@@ -1028,15 +1028,15 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     setShowAddModal(true);
   };
 
-  // Holding a tab, or double-tapping it, adds an item of that tab's kind (edit mode only), so there is
-  // no add button to find. A single tap still just switches tabs.
+  // Double-tapping a tab adds an item of that tab's kind (edit mode only) or exports (By Category), and holding a
+  // tab flips Edit / View mode, so there is no add button to find. A single tap still just switches tabs.
   const HOLD_MS = 450;
   const DOUBLE_TAP_MS = 320;
   const tabHold = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
   const lastTabTap = useRef<{ tab: TabKey; at: number } | null>(null);
   const [holdingTab, setHoldingTab] = useState<TabKey | null>(null);
 
-  // Holding a tab adds a bill or expense (edit mode) or exports (By Category); double-tapping flips Edit / View mode.
+  // Double-tapping a tab adds a bill or expense (edit mode) or exports (By Category); holding flips Edit / View mode.
   type TabAction = { run: () => void } | null;
   const actionForTab = (tab: TabKey): TabAction => {
     if (tab === 'category') return categoryTotals.length > 0 ? { run: openExportModal } : null;
@@ -1206,7 +1206,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   };
   const tabGestureProps = (tab: TabKey) => ({
     onPointerDown: (e: ReactPointerEvent) => {
-      if (!actionForTab(tab)) return;
+      if (!onToggleViewMode) return;
       if (tabHold.current) window.clearTimeout(tabHold.current.timer);
       setHoldingTab(tab);
       const timer = window.setTimeout(() => {
@@ -1215,8 +1215,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         setHoldingTab(null);
         lastTabTap.current = null;
         navigator.vibrate?.(12);
-        changeTab(tab);
-        actionForTab(tab)?.run();
+        onToggleViewMode();
       }, HOLD_MS);
       tabHold.current = { timer, x: e.clientX, y: e.clientY, fired: false };
     },
@@ -1234,11 +1233,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         tabHold.current = null;
         return;
       }
+      const action = actionForTab(tab);
       const last = lastTabTap.current;
-      if (onToggleViewMode && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
+      if (action && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
         lastTabTap.current = null;
         navigator.vibrate?.(12);
-        onToggleViewMode();
+        action.run();
         return;
       }
       lastTabTap.current = { tab, at: Date.now() };
@@ -1885,9 +1885,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             aria-hidden={!hintVisible}
             className={`pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400 transition-all duration-500 ${hintVisible ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'}`}
           >
-            {actionForTab(activeTab) ? `Hold to ${activeTab === 'category' ? 'export' : 'add'}` : ''}
+            {actionForTab(activeTab) ? `Double-tap to ${activeTab === 'category' ? 'export' : 'add'}` : ''}
             {actionForTab(activeTab) && onToggleViewMode ? ' · ' : ''}
-            {onToggleViewMode ? `Double-tap for ${canEdit ? 'View' : 'Edit'} mode` : ''}
+            {onToggleViewMode ? `Hold for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
         <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} onPointerDown={showHint}>
