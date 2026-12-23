@@ -13,6 +13,8 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 type TabKey = 'dashboard' | 'checklist' | 'shopping' | 'category';
 const TAB_ORDER: TabKey[] = ['dashboard', 'checklist', 'shopping', 'category'];
+// How many shares of the tab bar the open tab takes (the others take one each). Matches .tab-btn[data-open] in the CSS.
+const OPEN_GROW = 2.7;
 
 const CATEGORY_COLORS = [
   { dot: 'bg-emerald-400', bar: 'bg-emerald-400', chip: 'bg-emerald-50 text-emerald-700' },
@@ -171,6 +173,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const [activeYear, setActiveYear] = useState(now.getFullYear());
   const [activeTab, setActiveTab] = useState<TabKey>('dashboard');
   const [tabDirection, setTabDirection] = useState<'left' | 'right'>('right');
+  // The tab whose name is open in the bar (null: all icons). The ref lets the bar's measuring read it without re-subscribing.
+  const [openTab, setOpenTab] = useState<TabKey | null>(null);
+  const openTabRef = useRef<TabKey | null>(null);
+  openTabRef.current = openTab;
 
   // Animate the content wrapper's height across a tab switch instead of snapping instantly:
   // an abrupt height change (e.g. a long "By Category" list -> a short empty state) can otherwise
@@ -193,7 +199,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       setTabContentHeight(tabContentRef.current.scrollHeight);
     }
     if (heightResetTimer.current) clearTimeout(heightResetTimer.current);
-    heightResetTimer.current = setTimeout(() => setTabContentHeight(undefined), 320);
+    heightResetTimer.current = setTimeout(() => setTabContentHeight(undefined), 440);
     return () => {
       if (heightResetTimer.current) clearTimeout(heightResetTimer.current);
     };
@@ -203,28 +209,47 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   const tabButtonRefs = useRef<Partial<Record<TabKey, HTMLButtonElement>>>({});
   const [tabIndicator, setTabIndicator] = useState({ left: 0, width: 0 });
 
+  // Where a tab sits once the bar has settled: the tabs share the bar equally, and the open one takes
+  // OPEN_GROW shares. Worked out from the bar's width rather than read from the buttons, so the lens can
+  // glide straight to its final spot while the tabs are still opening or closing.
+  const dockTarget = (tab: TabKey, open: TabKey | null) => {
+    const bar = tabBarRef.current;
+    if (!bar) return null;
+    const gap = 4;
+    const shares = TAB_ORDER.reduce((sum, k) => sum + (k === open ? OPEN_GROW : 1), 0);
+    const unit = (bar.clientWidth - gap * (TAB_ORDER.length - 1)) / shares;
+    let left = 0;
+    for (const k of TAB_ORDER) {
+      const width = unit * (k === open ? OPEN_GROW : 1);
+      if (k === tab) return { left, width };
+      left += width + gap;
+    }
+    return null;
+  };
+
   useLayoutEffect(() => {
     const measure = () => {
-      const el = tabButtonRefs.current[activeTab];
-      if (!el) return;
+      const t = dockTarget(activeTab, openTabRef.current);
+      if (!t) return;
       if (dockResizing.current && lensRef.current) {
-        lensRef.current.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`;
-        lensRef.current.style.width = `${el.offsetWidth}px`;
+        lensRef.current.style.transform = `translate3d(${t.left}px, 0, 0)`;
+        lensRef.current.style.width = `${t.width}px`;
         return;
       }
-      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+      setTabIndicator(prev => (Math.abs(prev.left - t.left) < 0.5 && Math.abs(prev.width - t.width) < 0.5 ? prev : t));
     };
     measure();
     window.addEventListener('resize', measure);
-    // The bar narrows and widens as the add / export button joins it, so follow its size too.
-    const bar = tabButtonRefs.current[activeTab];
+    // The bar itself narrows and widens when it shrinks on scroll, so follow its size.
+    const bar = tabBarRef.current;
     const observer = bar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     if (bar) observer?.observe(bar);
     return () => {
       window.removeEventListener('resize', measure);
       observer?.disconnect();
     };
-  }, [activeTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, openTab]);
 
   const [showAddModal, setShowAddModal] = useState(false);
   // The Add sheet slides away before it unmounts, so closing it is a short animation rather than a cut.
@@ -1092,7 +1117,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   }, []);
   // The bar rests as a row of icons. Touching a tab opens its name beside the icon for a moment, then it folds
   // back. Scrolling down folds it at once.
-  const [openTab, setOpenTab] = useState<TabKey | null>(null);
   const openTabTimer = useRef<number | undefined>(undefined);
   const expandTab = (tab: TabKey) => {
     setOpenTab(tab);
@@ -1113,10 +1137,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     if (lens) lens.dataset.resizing = 'true';
     let raf = 0;
     const follow = () => {
-      const el = tabButtonRefs.current[activeTab];
-      if (el && lens && !lensDrag.current?.active) {
-        lens.style.transform = `translate3d(${el.offsetLeft}px, 0, 0)`;
-        lens.style.width = `${el.offsetWidth}px`;
+      const t = dockTarget(activeTab, openTabRef.current);
+      if (t && lens && !lensDrag.current?.active) {
+        lens.style.transform = `translate3d(${t.left}px, 0, 0)`;
+        lens.style.width = `${t.width}px`;
       }
       raf = requestAnimationFrame(follow);
     };
@@ -1126,11 +1150,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       cancelAnimationFrame(raf);
       dockResizing.current = false;
       if (lens) delete lens.dataset.resizing;
-      const el = tabButtonRefs.current[activeTab];
-      if (el) setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+      const t = dockTarget(activeTab, openTabRef.current);
+      if (t) setTabIndicator(t);
     }, 520);
     return () => { cancelAnimationFrame(raf); window.clearTimeout(dockResizeTimer.current); };
-  }, [dockCompact, openTab, activeTab]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dockCompact]);
   const firstHintRender = useRef(true);
   useEffect(() => {
     if (firstHintRender.current) { firstHintRender.current = false; return; }
@@ -1213,7 +1238,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       const dist = Math.abs(b.offsetLeft + b.offsetWidth / 2 - heading);
       if (dist < bestDist) { bestDist = dist; best = k; }
     });
-    const target = tabButtonRefs.current[best];
+    const target = dockTarget(best, best);
     // Start the lens' own spring from where it is right now, then change the tab on the next frame so the
     // page swap never competes with the first frames of the glide.
     lens.style.transform = `translate3d(${d.left}px, 0, 0)`;
@@ -1221,8 +1246,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     delete lens.dataset.dragging;
     lens.style.removeProperty('--lens-sx');
     if (target) {
-      lens.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
-      lens.style.width = `${target.offsetWidth}px`;
+      lens.style.transform = `translate3d(${target.left}px, 0, 0)`;
+      lens.style.width = `${target.width}px`;
     }
     lensJustDragged.current = true;
     window.setTimeout(() => { lensJustDragged.current = false; }, 60);
@@ -1478,10 +1503,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         className="flex flex-1 flex-col space-y-5"
       >
       <div
-        className={`transition-[height] duration-300 ease-out ${tabContentHeight !== undefined ? 'overflow-hidden' : ''}`}
+        className={`tab-height ${tabContentHeight !== undefined ? 'overflow-hidden' : ''}`}
         style={{ height: tabContentHeight }}
       >
-      <div key={activeTab} ref={tabContentRef} className={tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}>
+      <div key={activeTab} ref={tabContentRef} className={`tab-stagger ${tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}`}>
 
       {activeTab === 'dashboard' ? (
         <DashboardView transactions={transactions} month={activeMonth} year={activeYear} fmt={fmt} colorFor={colorFor} />

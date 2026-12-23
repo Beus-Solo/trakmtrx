@@ -34,11 +34,25 @@
     to { transform: translateX(0); }
   }
   .animate-tab-slide-right {
-    animation: tab-slide-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: tab-slide-from-right 460ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .animate-tab-slide-left {
-    animation: tab-slide-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: tab-slide-from-left 460ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+  /* The blocks of the new tab settle in one after another, a little lower each time, so the page arrives as
+     a soft cascade rather than all at once. Transforms only. */
+  @keyframes tab-rise {
+    from { transform: translateY(14px); }
+    to { transform: translateY(0); }
+  }
+  .tab-stagger > * > * {
+    animation: tab-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .tab-stagger > * > *:nth-child(2) { animation-delay: 40ms; }
+  .tab-stagger > * > *:nth-child(3) { animation-delay: 80ms; }
+  .tab-stagger > * > *:nth-child(4) { animation-delay: 120ms; }
+  .tab-stagger > * > *:nth-child(5) { animation-delay: 150ms; }
+  .tab-stagger > * > *:nth-child(n+6) { animation-delay: 175ms; }
 }
 
 /* One-time entrance for the login screen: the hero panel drops in, its wave curve rises into
@@ -292,7 +306,6 @@
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
-  transition: --a1 900ms ease, --a2 900ms ease, --a3 900ms ease;
 }
 .ambient::before, .ambient::after {
   content: '';
@@ -310,6 +323,7 @@
     radial-gradient(circle 34vmax at 30% 26%, var(--a2), transparent 70%);
 }
 /* Glass tones: warm stone for Checklist and Spending, faded zinc for By Category. */
+.ambient[data-tab='dashboard'],
 .ambient[data-tab='checklist'] { --a1: rgba(168, 162, 158, 0.58); --a2: rgba(214, 211, 209, 0.75); --a3: rgba(120, 113, 108, 0.38); }
 .ambient[data-tab='shopping'] { --a1: rgba(168, 162, 158, 0.58); --a2: rgba(214, 211, 209, 0.75); --a3: rgba(120, 113, 108, 0.38); }
 .ambient[data-tab='category'] { --a1: rgba(161, 161, 170, 0.55); --a2: rgba(228, 228, 231, 0.8); --a3: rgba(113, 113, 122, 0.36); }
@@ -366,9 +380,9 @@
   align-items: center;
   justify-content: center;
   height: 44px;
-  transition: height 360ms cubic-bezier(0.3, 1.1, 0.5, 1), flex-grow 380ms cubic-bezier(0.3, 1.1, 0.5, 1), color 300ms ease, transform 300ms ease;
+  transition: height 360ms cubic-bezier(0.3, 1.1, 0.5, 1), flex-grow 380ms cubic-bezier(0.22, 1, 0.36, 1), color 300ms ease, transform 300ms ease;
 }
-.tab-btn[data-open='true'] { flex-grow: 2.7; }
+.tab-btn[data-open='true'] { flex-grow: 2.7; } /* keep in step with OPEN_GROW in MonthlyChecklist */
 .dock-shell[data-compact='true'] .tab-btn { height: 36px; }
 .tab-icon { display: block; flex: none; }
 .tab-label {
@@ -575,6 +589,7 @@ html.dark .tab-lens-glass {
     0 10px 24px rgba(0, 0, 0, 0.4);
 }
 /* The ambient light turns into faint glows on the dark page. */
+html.dark .ambient[data-tab='dashboard'],
 html.dark .ambient[data-tab='checklist'],
 html.dark .ambient[data-tab='shopping'] { --a1: rgba(150, 140, 190, 0.2); --a2: rgba(110, 128, 160, 0.2); --a3: rgba(120, 112, 150, 0.16); }
 html.dark .ambient[data-tab='category'] { --a1: rgba(120, 150, 190, 0.2); --a2: rgba(150, 130, 180, 0.17); --a3: rgba(100, 120, 150, 0.16); }
@@ -713,6 +728,7 @@ html.dark .tab-btn.text-slate-900 { color: var(--accent); }
 html.dark .tab-lens[data-moving='true'] ~ .tab-btn.text-slate-900,
 html.dark .dock-shell:has(.tab-lens[data-moving='true']) .tab-btn.text-slate-900 { color: #0a0a0a; }
 /* Colour comes from the accent, not from drifting light: the ambient pools fade to a faint lime glow at the bottom. */
+html.dark .ambient[data-tab='dashboard'],
 html.dark .ambient[data-tab='checklist'],
 html.dark .ambient[data-tab='shopping'],
 html.dark .ambient[data-tab='category'] { --a1: rgba(0, 0, 0, 0); --a2: rgba(0, 0, 0, 0); --a3: rgba(205, 255, 77, 0.07); }
@@ -724,3 +740,10 @@ html.dark .glass-dark[data-kind='bill'],
 html.dark .glass-dark[data-kind='shopping'] { --tint-a: rgba(18, 18, 20, 0.9); --tint-b: rgba(6, 6, 7, 0.96); }
 /* The Edit mode eye is the one bright red note. */
 html.dark .eye-edit { color: #ff5d73; }
+
+/* The page height follows the tab change with the same easing as the slide, so a longer or shorter tab
+   eases the page below it rather than snapping. */
+.tab-height { transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .tab-height, .tab-stagger > * > * { transition-duration: 0ms !important; animation: none !important; }
+}
