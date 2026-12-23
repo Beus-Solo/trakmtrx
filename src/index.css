@@ -720,3 +720,32 @@ html.dark .eye-edit { color: #ff5d73; }
 html.dark .glass-dock:not(.glass-sheet):not(.glass-clear) {
   background: linear-gradient(135deg, rgba(205, 255, 77, 0.1), rgba(63, 240, 196, 0.08)), #111113;
 }
+
+/* ---- Dark mode sheets, minimalist: the add sheet is one flat black surface, no grain, no panel edge, no glass.
+   The page behind it is covered, the amount stays big, the chips are quiet, the selected chip and the main button
+   carry the lime-to-aqua accent. ---- */
+html.dark .sheet-backdrop {
+  background: rgba(0, 0, 0, 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+html.dark .glass-dark {
+  background: #000;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: none;
+}
+html.dark .glass-dark::before,
+html.dark .glass-dark::after { display: none; }
+html.dark .glass-sheet {
+  background: #000;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.dark .glass-sheet::before,
+html.dark .glass-sheet::after { display: none; }
+/* The chip you picked lights up in the accent. */
+html.dark .glass-dark .bg-white { background-image: var(--accent-grad); background-color: var(--accent); color: #0a0a0a; }
+html.dark .glass-dark .bg-white\/10 { background-color: #151517; }

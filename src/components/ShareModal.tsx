@@ -81,7 +81,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
           positioning below, so a transient mismatch between visualViewport height/top while
           the keyboard animates can never leave a gap of undimmed page showing through — any such
           gap shows this translucent blur, never raw page content. */}
-      <div className="fixed inset-0 z-30 bg-zinc-100/25 backdrop-blur-md" onClick={onClose} />
+      <div className="sheet-backdrop fixed inset-0 z-30 bg-zinc-100/25 backdrop-blur-md" onClick={onClose} />
       {/* The sheet stays sized to its own content, positioned within the keyboard-aware visual
           viewport, so any empty space above a short sheet shows the glass backdrop above — not a
           solid box stretched to fill the screen. ACCESSORY_BAR_INSET reserves space at the bottom
