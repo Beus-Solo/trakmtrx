@@ -382,23 +382,23 @@
 /* ====================================================================================================
    Dark mode. Switched in Settings; the app sets class="dark" on <html>. Tailwind's colours are CSS
    variables, so remapping them here flips every utility at once: light surfaces become deep ones, dark
-   text becomes light, and chips keep their hue. The glass layers below are tuned separately.
+   text becomes light, and chips keep their hue. Slate maps to neutral zinc so dark mode has no blue cast. The glass layers below are tuned separately.
    ==================================================================================================== */
 html.dark {
   color-scheme: dark;
   --color-white: #0b0b0e;
   --color-zinc-100: #000; /* the page itself is true black */
-  --color-slate-50: oklch(12.9% 0.042 264.695);
-  --color-slate-100: oklch(20.8% 0.042 265.755);
-  --color-slate-200: oklch(27.9% 0.041 260.031);
-  --color-slate-300: oklch(37.2% 0.044 257.287);
-  --color-slate-400: oklch(55.4% 0.046 257.417);
-  --color-slate-500: oklch(70.4% 0.04 256.788);
-  --color-slate-600: oklch(86.9% 0.022 252.894);
-  --color-slate-700: oklch(92.9% 0.013 255.508);
-  --color-slate-800: oklch(96.8% 0.007 247.896);
-  --color-slate-900: oklch(98.4% 0.003 247.858);
-  --color-slate-950: oklch(98.4% 0.003 247.858);
+  --color-slate-50: var(--color-zinc-50);
+  --color-slate-100: var(--color-zinc-100);
+  --color-slate-200: var(--color-zinc-200);
+  --color-slate-300: var(--color-zinc-300);
+  --color-slate-400: var(--color-zinc-400);
+  --color-slate-500: var(--color-zinc-500);
+  --color-slate-600: var(--color-zinc-600);
+  --color-slate-700: var(--color-zinc-700);
+  --color-slate-800: var(--color-zinc-800);
+  --color-slate-900: var(--color-zinc-900);
+  --color-slate-950: var(--color-zinc-950);
   --color-zinc-50: oklch(14.1% 0.005 285.823);
   --color-zinc-100: oklch(21% 0.006 285.885);
   --color-zinc-200: oklch(27.4% 0.006 286.033);
@@ -673,12 +673,17 @@ html.dark .glass-soft {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1.5px 0 rgba(255, 255, 255, 0.26), inset 0 8px 12px -8px rgba(255, 255, 255, 0.2);
 }
 
-/* ---- Dark mode: tiles, chips and the tab bar are solid space grey, with no tint, no light edges and no sheen.
+/* ---- Dark mode, minimalist and vibrant: a true black page, flat near-black tiles with no edges or shine, and one
+   electric lime accent used for what matters (the active tab, primary buttons, the logo, the selected month).
    Light mode keeps the clear white liquid glass. Form sheets keep their own darker frost. ---- */
+html.dark {
+  --accent: #cdff4d;
+  --accent-soft: rgba(205, 255, 77, 0.14);
+}
 html.dark .glass:not(.glass-sheet):not(.glass-clear),
 html.dark .glass-item,
 html.dark .glass-soft {
-  background: #2b2c31;
+  background: #111113;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border-color: transparent;
@@ -687,12 +692,26 @@ html.dark .glass-soft {
 html.dark .glass:not(.glass-sheet):not(.glass-clear)::before,
 html.dark .glass:not(.glass-sheet):not(.glass-clear)::after,
 html.dark .glass-item::before { display: none; }
-/* The lens in the tab bar: a slightly lighter grey patch at rest, a lighter grey bubble while pressed. */
-html.dark .tab-lens-rest { background: #3b3c42; box-shadow: none; }
-html.dark .tab-lens-glass { background: #4a4b52; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
-
-/* While the app is in the background, and for a moment after you come back, every animation is paused, so the
-   looping ones (the Edit mode eye) do not restart in a burst the instant iOS brings the page back. */
-html.app-paused *, html.app-paused *::before, html.app-paused *::after {
-  animation-play-state: paused !important;
-}
+/* Solid accent for every dark "primary" element: buttons, the logo tile, the selected month, small check dots.
+   Their text (white in light mode) is already remapped to near-black, so it reads well on lime. */
+html.dark .bg-slate-900,
+html.dark .bg-slate-900\/85,
+html.dark .bg-zinc-900 { background-color: var(--accent); }
+/* The tab bar: the lens is a soft lime wash at rest and a solid lime bubble while pressed. */
+html.dark .tab-lens-rest { background: var(--accent-soft); box-shadow: none; }
+html.dark .tab-lens-glass { background: var(--accent); box-shadow: 0 8px 24px rgba(205, 255, 77, 0.25); }
+html.dark .tab-btn.text-slate-900 { color: var(--accent); }
+html.dark .tab-lens[data-moving='true'] ~ .tab-btn.text-slate-900,
+html.dark .dock-shell:has(.tab-lens[data-moving='true']) .tab-btn.text-slate-900 { color: #0a0a0a; }
+/* Colour comes from the accent, not from drifting light: the ambient pools fade to a faint lime glow at the bottom. */
+html.dark .ambient[data-tab='checklist'],
+html.dark .ambient[data-tab='shopping'],
+html.dark .ambient[data-tab='category'] { --a1: rgba(0, 0, 0, 0); --a2: rgba(0, 0, 0, 0); --a3: rgba(205, 255, 77, 0.07); }
+/* Form sheets: near-black, no tint. */
+html.dark .glass-sheet { background: #0c0c0e; }
+html.dark .glass-pill { background: #17171a; box-shadow: none; }
+html.dark .glass-dark { --tint-a: rgba(18, 18, 20, 0.9); --tint-b: rgba(6, 6, 7, 0.96); }
+html.dark .glass-dark[data-kind='bill'],
+html.dark .glass-dark[data-kind='shopping'] { --tint-a: rgba(18, 18, 20, 0.9); --tint-b: rgba(6, 6, 7, 0.96); }
+/* The Edit mode eye is the one bright red note. */
+html.dark .eye-edit { color: #ff5d73; }
