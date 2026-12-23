@@ -115,7 +115,7 @@ export default function SwipeDeleteRow({ children, onDelete, onEdit, locked, dis
           <Pencil className="h-4 w-4" /> Edit
         </div>
       </div>
-      <div ref={actionRef} className="absolute inset-y-0 right-0 overflow-hidden bg-red-500" style={{ width: 0, visibility: 'hidden' }}>
+      <div ref={actionRef} className="keep-light-colors absolute inset-y-0 right-0 overflow-hidden bg-red-500" style={{ width: 0, visibility: 'hidden' }}>
         <button
           type="button"
           onClick={finishDelete}
