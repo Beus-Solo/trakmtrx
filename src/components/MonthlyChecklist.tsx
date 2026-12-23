@@ -1509,7 +1509,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       <div key={activeTab} ref={tabContentRef} className={`tab-stagger ${tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}`}>
 
       {activeTab === 'dashboard' ? (
-        <DashboardView transactions={transactions} month={activeMonth} year={activeYear} fmt={fmt} colorFor={colorFor} />
+        <DashboardView transactions={transactions} month={activeMonth} year={activeYear} fmt={fmt} colorFor={colorFor} hexFor={hexColorFor} canEdit={canEdit} onToggle={toggleItem} onOpenTab={changeTab} />
       ) : activeTab === 'category' ? (
         <div className="space-y-4">
           {/* Which kind of item to break down: Checklist (bills) or Spending */}
