@@ -15,7 +15,7 @@
         var t = localStorage.getItem('trakmtrx-theme');
         if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark');
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#18181b');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#000000');
         }
       } catch (e) {}
     </script>
