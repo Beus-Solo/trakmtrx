@@ -1716,7 +1716,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                     ) : (
                     <div className="flex min-h-[52px] select-none items-center gap-2.5 px-3 py-2">
                       <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${c.chip}`}>
-                        {(t.name || t.category || '?').trim().charAt(0).toUpperCase()}
+                        {(t.category || t.name || '?').trim().charAt(0).toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium leading-tight text-slate-900">{t.name || t.category}</p>
@@ -1736,7 +1736,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           )}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {billTransactions.length === 0 ? (
             <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
               No items yet. Tap + to add one.
@@ -1770,14 +1770,14 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                           setExpandedTrendId(isTrendOpen ? null : t.id);
                         }
                       }}
-                      className={`flex min-h-[61.5px] select-none items-center gap-2.5 p-2.5 ${badge ? 'cursor-pointer' : ''}`}
+                      className={`flex min-h-[52px] select-none items-center gap-2.5 px-3 py-2 ${badge ? 'cursor-pointer' : ''}`}
                     >
                       {canEdit && (
                       <button
                         onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
                         disabled={!canEdit}
                         aria-label="Mark as paid"
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-white ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
+                        className={`mx-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-white ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
                       />
                       )}
 
@@ -1843,19 +1843,20 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               })}
 
               {checkedItems.length > 0 && (
-                <div className="glass divide-y divide-white/40 rounded-2xl">
+                <div className="space-y-1.5">
                   {checkedItems.map(t => {
                     const c = colorFor(t.category);
                     const trend = itemTrend(t);
                     const badge = trend.lastMonth ?? trend.lastYear;
                     const isTrendOpen = expandedTrendId === t.id;
                     return (
-                      <div key={t.id} className="overflow-hidden first:rounded-t-2xl last:rounded-b-2xl">
+                      <div key={t.id}>
                         <SwipeDeleteRow
                           disabled={!canEdit}
                           locked={editingRowId === t.id}
                           onDelete={() => handleDeleteBillItem(t)}
                           onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
+                          className="glass-item rounded-2xl"
                         >
                         {editingRowId === t.id ? renderRowEditor(t) : (
                         <div
@@ -1870,26 +1871,26 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                               setExpandedTrendId(isTrendOpen ? null : t.id);
                             }
                           }}
-                          className={`flex select-none items-center gap-2.5 px-3 py-2 opacity-60 ${badge ? 'cursor-pointer' : ''}`}
+                          className={`flex min-h-[52px] select-none items-center gap-2.5 px-3 py-2 opacity-60 ${badge ? 'cursor-pointer' : ''}`}
                         >
                           <button
                             onClick={(e) => { e.stopPropagation(); canEdit && toggleItem(t.id); }}
                             disabled={!canEdit}
                             aria-label="Mark as unpaid"
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-slate-900 ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
+                            className={`mx-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 ${!canEdit ? 'cursor-default' : ''} ${popId === t.id ? 'animate-pop' : ''}`}
                           >
-                            <Check className="h-2.5 w-2.5 text-white" />
+                            <Check className="h-3.5 w-3.5 text-white" />
                           </button>
 
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-[13px] font-medium text-slate-400 line-through">{t.name}</p>
+                            <p className="truncate text-sm font-medium text-slate-400 line-through">{t.name}</p>
                           </div>
 
                           <span className={`hidden shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:inline-flex ${c.chip}`}>
                             {t.category}
                           </span>
 
-                          <span className="shrink-0 whitespace-nowrap text-right text-[13px] font-semibold text-slate-500">{fmt(t.amount)}</span>
+                          <span className="shrink-0 whitespace-nowrap text-right text-sm font-semibold text-slate-500">{fmt(t.amount)}</span>
 
                           {hasAnyCheckedTrend && (
                             <div className="flex w-8 shrink-0 justify-end">
@@ -1905,7 +1906,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                         </SwipeDeleteRow>
 
                         {isTrendOpen && (trend.lastMonth || trend.lastYear) && (
-                          <div className="mx-3 mb-1 space-y-1 rounded-xl bg-white/50 px-3 py-2 text-xs">
+                          <div className="mt-1 space-y-1 rounded-2xl bg-white/50 px-3 py-2 text-xs">
                             {trend.lastMonth && (
                               <div className="flex items-center justify-between">
                                 <span className="text-slate-500">vs last month</span>
