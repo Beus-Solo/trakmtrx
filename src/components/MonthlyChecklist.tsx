@@ -93,6 +93,19 @@ const inMonthOf = (dateStr: string, ref: Date) => {
   return d.getMonth() === ref.getMonth() && d.getFullYear() === ref.getFullYear();
 };
 
+// The line under a transaction's name: "14:32 · Today". The time is when it was logged, so it is only shown for
+// an item logged on the day it is dated; a back-dated item just shows its date.
+const loggedLabel = (dateStr: string, createdAt: unknown) => {
+  const date = new Date(dateStr + 'T00:00:00');
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysAgo = Math.round((today.getTime() - date.getTime()) / 86400000);
+  const day = daysAgo === 0 ? 'Today' : daysAgo === 1 ? 'Yesterday' : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const logged = typeof createdAt === 'string' ? new Date(createdAt) : null;
+  if (!logged || Number.isNaN(logged.getTime()) || logged.toDateString() !== date.toDateString()) return day;
+  return `${logged.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · ${day}`;
+};
+
 // A single comparable integer for "which calendar month", used to tell whether a transaction's
 // date falls on or after the month a recurring item was stopped in.
 const absoluteMonthOf = (dateStr: string) => {
@@ -1676,43 +1689,49 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </div>
         </div>
       ) : activeTab === 'shopping' ? (
-        <div className="space-y-2.5">
+        <div>
           {shoppingTransactions.length === 0 ? (
             <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
               No shopping expenses logged yet this month. Tap + to add one.
             </div>
           ) : (
-            <div className="space-y-2">
-              {shoppingTransactions.map((t, i) => {
-                const c = colorFor(t.category);
-                return (
-                  <SwipeDeleteRow
-                    key={t.id}
-                    disabled={!canEdit}
-                    locked={editingRowId === t.id}
-                    onDelete={() => onDelete(t.id)}
-                    onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
-                    className="animate-rise-in glass-item rounded-2xl"
-                    style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}
-                  >
-                  {editingRowId === t.id ? (
-                    renderRowEditor(t)
-                  ) : (
-                  <div className="flex min-h-[61.5px] select-none items-center gap-2.5 p-2.5">
-                    <span className="w-10 shrink-0 pl-1 text-[10px] font-medium leading-tight text-slate-400">{shortDate(t.date)}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
-                      <span className={`mt-0.5 inline-flex items-center rounded-full px-1.5 text-[10px] font-medium ${c.chip}`}>
-                        {t.category}
+            <section>
+              <h3 className="px-1 text-lg font-semibold tracking-tight text-slate-900">Transactions</h3>
+              <p className="mb-2 px-1 text-sm font-medium text-slate-400">{MONTHS[activeMonth]}</p>
+              {/* One card for the whole list, rows split by hairlines */}
+              <div className="glass-item relative divide-y divide-slate-500/10 overflow-hidden rounded-3xl">
+                {shoppingTransactions.map(t => {
+                  const c = colorFor(t.category);
+                  return (
+                    <SwipeDeleteRow
+                      key={t.id}
+                      disabled={!canEdit}
+                      locked={editingRowId === t.id}
+                      onDelete={() => onDelete(t.id)}
+                      onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
+                    >
+                    {editingRowId === t.id ? (
+                      renderRowEditor(t)
+                    ) : (
+                    <div className="flex min-h-[68px] select-none items-center gap-3 px-4 py-3">
+                      <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-semibold ${c.chip}`}>
+                        {(t.name || t.category || '?').trim().charAt(0).toUpperCase()}
                       </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-medium leading-tight text-slate-900">{t.name || t.category}</p>
+                        <p className="mt-1 truncate text-xs text-slate-400">{loggedLabel(t.date, t.createdAt)}</p>
+                      </div>
+                      <div className="min-w-0 max-w-[40%] shrink-0 text-right">
+                        <p className="whitespace-nowrap text-[15px] font-semibold leading-tight text-rose-500">{t.amount > 0 ? '- ' : ''}{fmt(t.amount)}</p>
+                        <p className="mt-1 truncate text-xs text-slate-400">{t.category}</p>
+                      </div>
                     </div>
-                    <span className="shrink-0 pr-1 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
-                  </div>
-                  )}
-                  </SwipeDeleteRow>
-                );
-              })}
-            </div>
+                    )}
+                    </SwipeDeleteRow>
+                  );
+                })}
+              </div>
+            </section>
           )}
         </div>
       ) : (
