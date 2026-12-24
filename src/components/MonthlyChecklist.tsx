@@ -1698,8 +1698,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             <section>
               <h3 className="px-1 text-lg font-semibold tracking-tight text-slate-900">Transactions</h3>
               <p className="mb-2 px-1 text-sm font-medium text-slate-400">{MONTHS[activeMonth]}</p>
-              {/* One card for the whole list, rows split by hairlines */}
-              <div className="glass-item relative divide-y divide-slate-500/10 overflow-hidden rounded-3xl">
+              {/* A small card per item, with a little air between them */}
+              <div className="space-y-1.5">
                 {shoppingTransactions.map(t => {
                   const c = colorFor(t.category);
                   return (
@@ -1709,21 +1709,22 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       locked={editingRowId === t.id}
                       onDelete={() => onDelete(t.id)}
                       onEdit={() => { setRowDraft({ name: t.name, amount: String(t.amount), recurring: t.recurring }); setEditingRowId(t.id); }}
+                      className="glass-item rounded-2xl"
                     >
                     {editingRowId === t.id ? (
                       renderRowEditor(t)
                     ) : (
-                    <div className="flex min-h-[68px] select-none items-center gap-3 px-4 py-3">
-                      <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-semibold ${c.chip}`}>
+                    <div className="flex min-h-[52px] select-none items-center gap-2.5 px-3 py-2">
+                      <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${c.chip}`}>
                         {(t.name || t.category || '?').trim().charAt(0).toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] font-medium leading-tight text-slate-900">{t.name || t.category}</p>
-                        <p className="mt-1 truncate text-xs text-slate-400">{loggedLabel(t.date, t.createdAt)}</p>
+                        <p className="truncate text-sm font-medium leading-tight text-slate-900">{t.name || t.category}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-400">{loggedLabel(t.date, t.createdAt)}</p>
                       </div>
                       <div className="min-w-0 max-w-[40%] shrink-0 text-right">
-                        <p className="whitespace-nowrap text-[15px] font-semibold leading-tight text-rose-500">{t.amount > 0 ? '- ' : ''}{fmt(t.amount)}</p>
-                        <p className="mt-1 truncate text-xs text-slate-400">{t.category}</p>
+                        <p className="whitespace-nowrap text-sm font-semibold leading-tight text-slate-900">{t.amount > 0 ? '- ' : ''}{fmt(t.amount)}</p>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-400">{t.category}</p>
                       </div>
                     </div>
                     )}
