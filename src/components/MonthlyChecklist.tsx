@@ -46,6 +46,16 @@ const categoryHash = (category: string) => {
 const colorFor = (category: string) => CATEGORY_COLORS[categoryHash(category) % CATEGORY_COLORS.length];
 const hexColorFor = (category: string) => CATEGORY_HEX[categoryHash(category) % CATEGORY_HEX.length];
 
+// The round mark for a category, in the category's colour. It shows the first letter for now; this is the one place
+// to swap in a chosen icon per category later.
+function CategoryAvatar({ category, fallback = '' }: { category: string; fallback?: string }) {
+  return (
+    <span aria-hidden title={category} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${colorFor(category).chip}`}>
+      {(category || fallback || '?').trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
 type NewTransaction = Omit<Transaction, 'id' | 'userId' | 'createdAt' | 'updatedAt' | 'checked'>;
 
 interface Props {
@@ -1701,7 +1711,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               {/* A small card per item, with a little air between them */}
               <div className="space-y-1.5">
                 {shoppingTransactions.map(t => {
-                  const c = colorFor(t.category);
                   return (
                     <SwipeDeleteRow
                       key={t.id}
@@ -1715,9 +1724,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       renderRowEditor(t)
                     ) : (
                     <div className="flex min-h-[52px] select-none items-center gap-2.5 px-3 py-2">
-                      <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${c.chip}`}>
-                        {(t.category || t.name || '?').trim().charAt(0).toUpperCase()}
-                      </span>
+                      <CategoryAvatar category={t.category} fallback={t.name} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium leading-tight text-slate-900">{t.name || t.category}</p>
                         <p className="mt-0.5 truncate text-[11px] text-slate-400">{loggedLabel(t.date, t.createdAt)}</p>
@@ -1781,14 +1788,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                       />
                       )}
 
-                      <div className="min-w-0 flex-1">
+                      <CategoryAvatar category={t.category} fallback={t.name} />
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5">
                         <p className="truncate text-sm font-medium leading-tight text-slate-800">{t.name}</p>
-                        <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0 text-[10px] font-medium ${c.chip}`}>
-                            {t.category}
-                          </span>
-                          {t.recurring && <Repeat className="h-3 w-3 text-slate-400" />}
-                        </div>
+                        {t.recurring && <Repeat className="h-3 w-3 shrink-0 text-slate-400" />}
                       </div>
 
                       <span className="shrink-0 text-sm font-semibold text-slate-800">{fmt(t.amount)}</span>
@@ -1882,13 +1885,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                             <Check className="h-3.5 w-3.5 text-white" />
                           </button>
 
+                          <CategoryAvatar category={t.category} fallback={t.name} />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-slate-400 line-through">{t.name}</p>
                           </div>
-
-                          <span className={`hidden shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium sm:inline-flex ${c.chip}`}>
-                            {t.category}
-                          </span>
 
                           <span className="shrink-0 whitespace-nowrap text-right text-sm font-semibold text-slate-500">{fmt(t.amount)}</span>
 
@@ -1964,7 +1964,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             {onToggleViewMode ? `Hold for ${canEdit ? 'View' : 'Edit'} mode` : ''}
           </p>
         )}
-        <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} onPointerDown={showHint}>
+        <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} data-edit={canEdit} onPointerDown={showHint}>
         <div className="pointer-events-auto relative mx-auto flex w-full items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}

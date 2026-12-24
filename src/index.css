@@ -749,3 +749,26 @@ html.dark .eye-edit { color: #ff5d73; }
 @media (prefers-reduced-motion: reduce) {
   .tab-height, .tab-stagger > * > * { transition-duration: 0ms !important; animation: none !important; }
 }
+
+/* ---- Edit mode: the tab bar turns red, so it is plain at a glance that taps and swipes can change things.
+   View mode keeps the usual bar. ---- */
+.dock-shell .glass-dock { transition: background-color 320ms ease, box-shadow 320ms ease; }
+.dock-shell[data-edit='true'] .glass.glass-dock {
+  background: #ffe4e8;
+  box-shadow: inset 0 0 0 1px rgba(225, 29, 72, 0.28), 0 10px 28px rgba(225, 29, 72, 0.18);
+}
+.dock-shell[data-edit='true'] .tab-btn { color: #9f4c5c; }
+.dock-shell[data-edit='true'] .tab-btn.text-slate-900 { color: #be123c; }
+.dock-shell[data-edit='true'] .tab-lens-rest {
+  background: rgba(225, 29, 72, 0.16);
+  box-shadow: none;
+}
+html.dark .dock-shell[data-edit='true'] .glass.glass-dock {
+  background: #2b1016;
+  box-shadow: inset 0 0 0 1px rgba(255, 93, 115, 0.32), 0 10px 28px rgba(255, 93, 115, 0.16);
+}
+html.dark .dock-shell[data-edit='true'] .tab-btn { color: #b9858e; }
+html.dark .dock-shell[data-edit='true'] .tab-btn.text-slate-900 { color: #ff7d90; }
+html.dark .dock-shell[data-edit='true'] .tab-lens-rest { background: rgba(255, 93, 115, 0.2); }
+html.dark .dock-shell[data-edit='true'] .tab-lens-glass { background: #ff5d73; box-shadow: 0 8px 24px rgba(255, 93, 115, 0.3); }
+html.dark .dock-shell[data-edit='true']:has(.tab-lens[data-moving='true']) .tab-btn.text-slate-900 { color: #14060a; }
