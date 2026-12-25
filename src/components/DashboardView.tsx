@@ -164,10 +164,10 @@ export default function DashboardView({ transactions, month, year, fmt, colorFor
           </div>
           <div className="relative flex shrink-0 items-center justify-center">
             <svg width="84" height="84" viewBox="0 0 84 84" className="-rotate-90" aria-hidden>
-              <circle cx="42" cy="42" r={ringR} fill="none" strokeWidth="9" className="stroke-slate-100" />
+              <circle cx="42" cy="42" r={ringR} fill="none" strokeWidth="9" className="meter-track stroke-slate-100" />
               <circle
                 cx="42" cy="42" r={ringR} fill="none" strokeWidth="9" strokeLinecap="round"
-                className="stroke-emerald-400 motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:ease-out"
+                className="meter-arc stroke-emerald-400 motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:ease-out"
                 strokeDasharray={ringC}
                 strokeDashoffset={ringC * (1 - (drawn ? paidPct : 0) / 100)}
               />

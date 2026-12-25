@@ -756,3 +756,28 @@ html.dark .dock-shell[data-edit='true'] .tab-btn.text-slate-900 { color: #ff5d73
 html.dark .dock-shell[data-edit='true'] .tab-lens-rest { background: rgba(255, 93, 115, 0.16); }
 html.dark .dock-shell[data-edit='true'] .tab-lens-glass { background: #ff5d73; box-shadow: none; }
 html.dark .dock-shell[data-edit='true']:has(.tab-lens[data-moving='true']) .tab-btn.text-slate-900 { color: #14060a; }
+
+/* ---- Light mode, lime and black: black for the solid things (buttons, logo, selected month, check marks) with
+   lime on them, and lime for the highlight in the tab bar with black on it. The white glass stays as it was.
+   Lime is only ever a fill, or text on black: on white it cannot be read. ---- */
+html:not(.dark) .bg-slate-900,
+html:not(.dark) .bg-slate-900\/85,
+html:not(.dark) .bg-zinc-900 { background-color: #0b0b0e; }
+html:not(.dark) .bg-slate-900.text-white,
+html:not(.dark) .bg-slate-900\/85.text-white,
+html:not(.dark) .bg-zinc-900.text-white,
+html:not(.dark) .bg-slate-900 .text-white,
+html:not(.dark) .bg-slate-900\/85 .text-white,
+html:not(.dark) .bg-zinc-900 .text-white { color: #cdff4d; }
+/* Bar charts and splits: black for bills, lime for spending. */
+html:not(.dark) .bg-slate-300 { background-color: #cdff4d; }
+html:not(.dark) .tab-lens-rest { background: #cdff4d; box-shadow: none; }
+html:not(.dark) .tab-lens-glass { background: rgba(205, 255, 77, 0.92); box-shadow: inset 0 0 0 1px rgba(11, 11, 14, 0.08); }
+html:not(.dark) .tab-btn.text-slate-900 { color: #0b0b0e; }
+/* A faint lime light low on the page. */
+html:not(.dark) .ambient[data-tab] { --a3: rgba(205, 255, 77, 0.18); }
+/* Progress: lime filling a black track, so the lime is easy to see. */
+html:not(.dark) .meter { background-color: #0b0b0e; }
+html:not(.dark) .meter-fill { background-color: #cdff4d; }
+html:not(.dark) .meter-track { stroke: #0b0b0e; }
+html:not(.dark) .meter-arc { stroke: #cdff4d; }

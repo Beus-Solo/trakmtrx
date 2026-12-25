@@ -1480,9 +1480,9 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 )
               ) : billTransactions.length > 0 ? (
                 <>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                  <div className="meter h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="animate-bar-grow h-full rounded-full bg-emerald-500 transition-[width] duration-300"
+                      className="meter-fill animate-bar-grow h-full rounded-full bg-emerald-500 transition-[width] duration-300"
                       style={{ width: `${(paidBillCount / billTransactions.length) * 100}%` }}
                     />
                   </div>
