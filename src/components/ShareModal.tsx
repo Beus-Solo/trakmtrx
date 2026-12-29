@@ -202,7 +202,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
                 type="text"
                 autoCapitalize="none"
                 autoCorrect="off"
-                placeholder="Their email or username"
+                placeholder="Their email"
                 value={inviteUsername}
                 onChange={(e) => setInviteUsername(e.target.value)}
                 className="flex-1 rounded-xl border border-white/40 bg-white/25 px-3 py-2 text-base text-slate-900 outline-none backdrop-blur-lg focus:border-slate-400 sm:text-sm"
@@ -217,7 +217,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             </div>
             {inviteError && <p className="mb-2 text-xs text-red-600">{inviteError}</p>}
             <p className="mb-3 text-xs text-slate-400">
-              They sign up on their own device with this exact email (or username, for username-only accounts).
+              They sign up on their own device with this exact email. For an older username-only account, enter its username.
             </p>
 
             {viewers.length > 0 && (
