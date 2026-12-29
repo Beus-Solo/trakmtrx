@@ -2,14 +2,18 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import { supabase, openedFromResetLink } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { isHomeScreenApp } from '../lib/themeColor';
+import { callAccount, registerUsername } from '../lib/account';
+import { usernameToEmail } from '../lib/username';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<string | null>;
-  signUp: (email: string, password: string) => Promise<string | null>;
-  /** Sign up with a real email address. needsConfirmation: nothing is signed in until the link in the email is opened. */
-  signUpWithEmail: (username: string, email: string, password: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
+  /** Log in with a username or an email address. */
+  signIn: (identifier: string, password: string) => Promise<string | null>;
+  /** needsCode: nothing is signed in until the code sent to the email is entered. */
+  signUp: (username: string, email: string, password: string) => Promise<{ error: string | null; needsCode: boolean }>;
+  verifyCode: (email: string, code: string) => Promise<string | null>;
+  resendCode: (email: string) => Promise<string | null>;
   sendResetLink: (email: string) => Promise<string | null>;
   /** True after arriving from a reset link, until a new PIN has been saved. */
   resetting: boolean;
@@ -22,8 +26,9 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
   signIn: async () => 'Not ready',
-  signUp: async () => 'Not ready',
-  signUpWithEmail: async () => ({ error: 'Not ready', needsConfirmation: false }),
+  signUp: async () => ({ error: 'Not ready', needsCode: false }),
+  verifyCode: async () => 'Not ready',
+  resendCode: async () => 'Not ready',
   sendResetLink: async () => 'Not ready',
   resetting: false,
   saveNewPin: async () => 'Not ready',
@@ -56,6 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       hadUser.current = has;
+      if (nextUser) registerUsername(nextUser);
       // supabase-js announces the session again every time the app comes back to the foreground. If it is the same
       // person, keep the existing user object, so nothing downstream reloads or re-renders for no reason.
       setUser(prev => (prev && nextUser && prev.id === nextUser.id ? prev : nextUser));
@@ -75,23 +81,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const signIn = async (identifier: string, password: string) => {
+    const value = identifier.trim();
+    if (value.includes('@')) {
+      const { error } = await supabase.auth.signInWithPassword({ email: value.toLowerCase(), password });
+      return error?.message ?? null;
+    }
+    // Older username-only accounts first, so they never depend on the server function.
+    const { error } = await supabase.auth.signInWithPassword({ email: usernameToEmail(value), password });
+    if (!error) return null;
+    const reply = await callAccount('login', { username: value, pin: password });
+    if (!reply.access_token || !reply.refresh_token) return reply.error ?? 'Invalid username or PIN';
+    const { error: sessionError } = await supabase.auth.setSession({ access_token: reply.access_token, refresh_token: reply.refresh_token });
+    return sessionError?.message ?? null;
+  };
+
+  const signUp = async (username: string, email: string, password: string) => {
+    const check = await callAccount('available', { username });
+    if (check.error) return { error: check.error, needsCode: false };
+    if (!check.available) return { error: 'That username is taken', needsCode: false };
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username } } });
+    return { error: error?.message ?? null, needsCode: !error && !data.session };
+  };
+
+  const verifyCode = async (email: string, code: string) => {
+    const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' });
     return error?.message ?? null;
   };
 
-  const signUp = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
+  const resendCode = async (email: string) => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
     return error?.message ?? null;
-  };
-
-  const signUpWithEmail = async (username: string, email: string, password: string) => {
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { username }, emailRedirectTo: window.location.origin },
-    });
-    return { error: error?.message ?? null, needsConfirmation: !error && !data.session };
   };
 
   const sendResetLink = async (email: string) => {
@@ -115,7 +135,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signUpWithEmail, sendResetLink, resetting, saveNewPin, signOut, secureAccount }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, verifyCode, resendCode, sendResetLink, resetting, saveNewPin, signOut, secureAccount }}>
       {children}
     </AuthContext.Provider>
   );
