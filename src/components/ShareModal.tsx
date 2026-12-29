@@ -1,7 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { X, Trash2, UserPlus, LogOut, Pencil, Eye, Sun, Moon, SunMoon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { usernameToEmail, emailToUsername } from '../lib/username';
+import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
@@ -44,11 +44,11 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
   const handleInvite = async () => {
     setInviteError(null);
     if (!inviteUsername.trim()) {
-      setInviteError('Enter a username');
+      setInviteError('Enter their email or username');
       return;
     }
     setInviteBusy(true);
-    const err = await inviteViewer(usernameToEmail(inviteUsername));
+    const err = await inviteViewer(loginToEmail(inviteUsername));
     setInviteBusy(false);
     if (err) {
       setInviteError(err);
@@ -103,7 +103,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
         </div>
 
         <p className="mb-4 truncate text-xs text-slate-500">
-          Signed in as {user?.email ? emailToUsername(user.email) : 'anonymous session'}
+          Signed in as {displayName(user) ?? 'anonymous session'}
         </p>
 
         <div className="mb-5">
@@ -196,13 +196,13 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
         {canEdit ? (
           <div className="mb-5">
             <p className="mb-2 text-sm font-medium text-slate-800">Share view-only access</p>
-            <p className="mb-3 text-xs text-slate-500">Give someone a username and PIN to see this budget without being able to edit it.</p>
+            <p className="mb-3 text-xs text-slate-500">Let someone see this budget without being able to edit it.</p>
             <div className="mb-3 flex gap-2">
               <input
                 type="text"
                 autoCapitalize="none"
                 autoCorrect="off"
-                placeholder="Their username"
+                placeholder="Their email or username"
                 value={inviteUsername}
                 onChange={(e) => setInviteUsername(e.target.value)}
                 className="flex-1 rounded-xl border border-white/40 bg-white/25 px-3 py-2 text-base text-slate-900 outline-none backdrop-blur-lg focus:border-slate-400 sm:text-sm"
@@ -217,14 +217,14 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             </div>
             {inviteError && <p className="mb-2 text-xs text-red-600">{inviteError}</p>}
             <p className="mb-3 text-xs text-slate-400">
-              They'll sign up on their own device with this exact username and a PIN of their choice.
+              They sign up on their own device with this exact email (or username, for username-only accounts).
             </p>
 
             {viewers.length > 0 && (
               <div className="space-y-1.5">
                 {viewers.map(v => (
                   <div key={v.id} className="flex items-center justify-between rounded-xl border border-white/40 bg-white/25 px-3 py-2 text-sm backdrop-blur-lg">
-                    <span className="truncate text-slate-700">{emailToUsername(v.viewer_email)}</span>
+                    <span className="truncate text-slate-700">{isUsernameEmail(v.viewer_email) ? emailToUsername(v.viewer_email) : v.viewer_email}</span>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className={`text-[11px] font-medium ${v.viewer_id ? 'text-emerald-600' : 'text-slate-400'}`}>
                         {v.viewer_id ? 'Active' : 'Pending'}

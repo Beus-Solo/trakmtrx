@@ -8,7 +8,7 @@ import Dashboard from './components/Dashboard';
 import Login from './components/Login';
 
 function AppContent() {
-  const { user, loading } = useAuth();
+  const { user, loading, resetting } = useAuth();
 
   if (loading) {
     return (
@@ -18,7 +18,8 @@ function AppContent() {
     );
   }
 
-  return user ? <Dashboard /> : <Login />;
+  // A reset link signs the person in, but they stay on the sign-in screen until the new PIN is saved.
+  return user && !resetting ? <Dashboard /> : <Login />;
 }
 
 export default function App() {

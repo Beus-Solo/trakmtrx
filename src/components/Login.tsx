@@ -2,18 +2,24 @@ import { useState, useRef, useEffect, FormEvent, ChangeEvent } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getThemeColor, setThemeColor } from '../lib/themeColor';
-import { usernameToEmail } from '../lib/username';
+import { usernameToEmail, loginToEmail } from '../lib/username';
+import { linkError } from '../lib/supabase';
 
 const PIN_LENGTH = 6;
 
 export default function Login() {
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const { user, signIn, signUp, signUpWithEmail, sendResetLink, resetting, saveNewPin } = useAuth();
+  const [chosenMode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
+  // Arriving from a reset link signs the person in just far enough to choose a new PIN.
+  const mode = resetting && user ? 'reset' : chosenMode;
+  const [signupMethod, setSignupMethod] = useState<'email' | 'username'>('email');
+  const [email, setEmail] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [pin, setPin] = useState('');
   const [pinFocused, setPinFocused] = useState(false);
   const [pinVisible, setPinVisible] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(linkError);
   const [submitting, setSubmitting] = useState(false);
   const usernameRef = useRef<HTMLInputElement>(null);
   const pinInputRef = useRef<HTMLInputElement>(null);
@@ -38,10 +44,16 @@ export default function Login() {
     }
   };
 
-  const toggleMode = () => {
-    setMode(m => (m === 'signin' ? 'signup' : 'signin'));
+  const goTo = (next: 'signin' | 'signup' | 'forgot') => {
+    setMode(next);
+    setPin('');
     setError(null);
+    setNotice(null);
   };
+  const toggleMode = () => goTo(mode === 'signin' ? 'signup' : 'signin');
+  const withEmail = mode === 'signup' && signupMethod === 'email';
+  const needsUsername = mode !== 'reset';
+  const needsPin = mode !== 'forgot';
 
   // The hero is dark and the rest of the page is white, so everything framing it should be dark
   // too: an iOS elastic overscroll at the very top should reveal more dark rather than the app's
@@ -68,17 +80,44 @@ export default function Login() {
   const attempt = async (pinValue: string, usernameValue: string) => {
     if (submitting) return;
     setError(null);
-    if (!usernameValue.trim()) {
-      setError('Enter a username');
+    setNotice(null);
+    if (needsUsername && !usernameValue.trim()) {
+      setError(mode === 'signup' ? 'Enter a username' : 'Enter your email or username');
       return;
     }
-    if (pinValue.length < PIN_LENGTH) {
+    if (mode === 'forgot' && !usernameValue.includes('@')) {
+      setError('Enter the email you signed up with. Username-only accounts have no email to send to.');
+      return;
+    }
+    if (withEmail && !/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError('Enter a valid email address');
+      return;
+    }
+    if (needsPin && pinValue.length < PIN_LENGTH) {
       setError('Enter all 6 digits of your PIN');
       return;
     }
     setSubmitting(true);
-    const email = usernameToEmail(usernameValue);
-    const message = mode === 'signin' ? await signIn(email, pinValue) : await signUp(email, pinValue);
+    let message: string | null = null;
+    if (mode === 'signin') {
+      message = await signIn(loginToEmail(usernameValue), pinValue);
+      if (message === 'Email not confirmed') message = 'Open the link in your confirmation email first, then log in.';
+    } else if (mode === 'forgot') {
+      message = await sendResetLink(usernameValue.trim().toLowerCase());
+      if (!message) setNotice('If that email has an account, a reset link is on its way. Open it to choose a new PIN.');
+    } else if (mode === 'reset') {
+      message = await saveNewPin(pinValue);
+    } else if (withEmail) {
+      const result = await signUpWithEmail(usernameValue.trim(), email.trim().toLowerCase(), pinValue);
+      message = result.error;
+      if (result.needsConfirmation) {
+        goTo('signin');
+        setUsername(email.trim().toLowerCase());
+        setNotice('Check your email and open the link to confirm your account. Then log in here.');
+      }
+    } else {
+      message = await signUp(usernameToEmail(usernameValue), pinValue);
+    }
     setSubmitting(false);
     if (message) {
       setError(message);
@@ -100,7 +139,7 @@ export default function Login() {
       <div className="relative overflow-hidden bg-slate-900 px-6 pb-16 pt-14 animate-hero-drop">
         <h1 className="text-3xl font-extrabold tracking-tight text-white">TRAKMTRX</h1>
         <p className="mt-2 text-sm text-slate-300">
-          {mode === 'signin' ? 'Welcome back — sign in to continue.' : 'Create an account to get started.'}
+          {{ signin: 'Welcome back — sign in to continue.', signup: 'Create an account to get started.', forgot: 'We will email you a link to choose a new PIN.', reset: 'Choose a new PIN for your account.' }[mode]}
         </p>
         <svg
           viewBox="0 0 400 56"
@@ -113,33 +152,74 @@ export default function Login() {
 
       <div className="mx-auto w-full max-w-sm px-6 pb-10 pt-2">
         <h2 className="text-2xl font-bold text-slate-900 animate-rise-in" style={{ animationDelay: '160ms' }}>
-          {mode === 'signin' ? 'Login' : 'Sign up'}
+          {{ signin: 'Login', signup: 'Sign up', forgot: 'Forgot PIN', reset: 'New PIN' }[mode]}
         </h2>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          {mode === 'signup' && (
+            <div className="flex gap-1 rounded-full bg-slate-100 p-1 text-xs font-semibold">
+              {(['email', 'username'] as const).map(method => (
+                <button
+                  key={method}
+                  type="button"
+                  onClick={() => { setSignupMethod(method); setError(null); }}
+                  aria-pressed={signupMethod === method}
+                  className={`flex-1 rounded-full py-2 ${signupMethod === method ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+                >
+                  {method === 'email' ? 'With email' : 'Username only'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {needsUsername && (
           <div className="animate-rise-in" style={{ animationDelay: '220ms' }}>
             <label htmlFor="username" className="mb-1.5 block text-xs font-medium text-slate-500">
-              Username
+              {mode === 'signin' ? 'Email or username' : mode === 'forgot' ? 'Email' : 'Username'}
             </label>
             <input
               id="username"
               name="username"
               ref={usernameRef}
               type="text"
-              autoComplete="username"
+              inputMode={mode === 'forgot' || mode === 'signin' ? 'email' : 'text'}
+              autoComplete={withEmail ? 'nickname' : 'username'}
               required
               autoCapitalize="none"
               autoCorrect="off"
-              placeholder="Enter your username"
+              placeholder={mode === 'signin' ? 'Enter your email or username' : mode === 'forgot' ? 'you@example.com' : 'Choose a username'}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 focus:bg-white sm:text-sm"
             />
           </div>
+          )}
 
+          {withEmail && (
+            <div>
+              <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-slate-500">
+                Email
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                autoCapitalize="none"
+                autoCorrect="off"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 focus:bg-white sm:text-sm"
+              />
+            </div>
+          )}
+
+          {needsPin && (
           <div className="animate-rise-in" style={{ animationDelay: '280ms' }}>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-500">PIN</span>
+              <span className="text-xs font-medium text-slate-500">{mode === 'reset' ? 'New PIN' : 'PIN'}</span>
               <button
                 type="button"
                 onClick={() => setPinVisible(v => !v)}
@@ -184,6 +264,15 @@ export default function Login() {
               />
             </div>
           </div>
+          )}
+
+          {mode === 'signin' && (
+            <div className="-mt-2 text-right">
+              <button type="button" onClick={() => goTo('forgot')} className="text-xs font-medium text-slate-500 hover:text-slate-900">Forgot PIN?</button>
+            </div>
+          )}
+
+          {notice && <p role="status" className="rounded-2xl bg-slate-100 px-4 py-3 text-center text-xs text-slate-700">{notice}</p>}
 
           {error && <p className="text-center text-xs text-red-600">{error}</p>}
 
@@ -194,11 +283,12 @@ export default function Login() {
               style={{ width: submitting ? '3.5rem' : '100%' }}
               className="mx-auto flex items-center justify-center gap-2 rounded-full bg-slate-900 py-3.5 text-sm font-semibold text-white transition-[width,transform] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] hover:bg-slate-800 active:scale-[0.97] disabled:opacity-100"
             >
-              {submitting ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : mode === 'signin' ? 'Login' : 'Create account'}
+              {submitting ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : { signin: 'Login', signup: 'Create account', forgot: 'Send reset link', reset: 'Save new PIN' }[mode]}
             </button>
           </div>
         </form>
 
+        {mode !== 'reset' && (
         <p className="mt-8 text-center text-sm text-slate-500 animate-rise-in" style={{ animationDelay: '400ms' }}>
           {mode === 'signin' ? (
             <>Don't have an account? <button onClick={toggleMode} className="font-semibold text-slate-900">Sign up</button></>
@@ -206,6 +296,7 @@ export default function Login() {
             <>Already have an account? <button onClick={toggleMode} className="font-semibold text-slate-900">Login</button></>
           )}
         </p>
+        )}
       </div>
     </div>
   );
