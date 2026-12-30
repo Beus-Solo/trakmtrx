@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
+import ChangePin from './ChangePin';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
 
 interface Viewer {
@@ -244,6 +245,8 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             You have view-only access to this budget.
           </div>
         )}
+
+        {!isAnonymous && user?.email && <ChangePin />}
 
         {/* Shown from the account's server-set role; the admin function checks it again on every request. */}
         {user?.app_metadata?.role === 'admin' && (

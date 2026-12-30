@@ -19,6 +19,7 @@ interface AuthContextType {
   resetting: boolean;
   saveNewPin: (password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  changePin: (current: string, next: string) => Promise<string | null>;
   secureAccount: (email: string, password: string) => Promise<string | null>;
 }
 
@@ -33,6 +34,7 @@ const AuthContext = createContext<AuthContextType>({
   resetting: false,
   saveNewPin: async () => 'Not ready',
   signOut: async () => {},
+  changePin: async () => 'Not ready',
   secureAccount: async () => 'Not ready',
 });
 
@@ -125,6 +127,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return error?.message ?? null;
   };
 
+  const changePin = async (current: string, next: string) => {
+    if (!user?.email) return 'This session has no PIN to change';
+    // Signing in again proves whoever holds the phone knows the current PIN, not just that it is unlocked.
+    const { error: wrong } = await supabase.auth.signInWithPassword({ email: user.email, password: current });
+    if (wrong) return wrong.message === 'Invalid login credentials' ? 'Your current PIN is not right' : wrong.message;
+    const { error } = await supabase.auth.updateUser({ password: next });
+    return error?.message ?? null;
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
   };
@@ -135,7 +146,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, verifyCode, resendCode, sendResetLink, resetting, saveNewPin, signOut, secureAccount }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, verifyCode, resendCode, sendResetLink, resetting, saveNewPin, signOut, changePin, secureAccount }}>
       {children}
     </AuthContext.Provider>
   );
