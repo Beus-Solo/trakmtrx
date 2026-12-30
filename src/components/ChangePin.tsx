@@ -1,71 +1,76 @@
-import { useState, FormEvent } from 'react';
-import { KeyRound, Loader2 } from 'lucide-react';
+import { useState, ChangeEvent } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { displayName } from '../lib/username';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-sm';
-const digits = (value: string) => value.replace(/\D/g, '').slice(0, 6);
+const STEPS = ['Current PIN', 'New PIN', 'New PIN again'];
 
-export default function ChangePin() {
-  const { user, changePin } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [again, setAgain] = useState('');
+// One row of six dots that walks through current → new → repeat, moving on by itself when a step is full. The dots are
+// only a display: a single real input sits over them, so the keyboard stays up from the first step to the last.
+export default function ChangePin({ onDone }: { onDone: () => void }) {
+  const { changePin } = useAuth();
+  const [step, setStep] = useState(0);
+  const [value, setValue] = useState('');
+  const [kept, setKept] = useState({ current: '', next: '' });
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (current.length < 6 || next.length < 6) return setError('A PIN has 6 digits');
-    if (next !== again) return setError('The new PINs do not match');
-    if (next === current) return setError('Choose a PIN that is different from the current one');
-    setBusy(true);
-    const message = await changePin(current, next);
-    setBusy(false);
-    if (message) return setError(message);
-    setCurrent('');
-    setNext('');
-    setAgain('');
-    setOpen(false);
-    setSaved(true);
+  const backTo = (to: number, message: string) => {
+    setStep(to);
+    setValue('');
+    setError(message);
+    navigator.vibrate?.(30);
   };
 
-  const field = (id: string, label: string, value: string, set: (v: string) => void, autoComplete: string) => (
-    <div>
-      <label htmlFor={id} className="mb-1 block text-xs font-medium text-slate-500">{label}</label>
-      <input id={id} type="password" inputMode="numeric" autoComplete={autoComplete} value={value} onChange={e => { set(digits(e.target.value)); setError(null); }} className={INPUT} />
-    </div>
-  );
+  const onChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+    setValue(digits);
+    setError(null);
+    if (digits.length < 6 || busy) return;
+    if (step === 0) {
+      setKept({ current: digits, next: '' });
+    } else if (step === 1) {
+      if (digits === kept.current) return backTo(1, 'Pick a different PIN');
+      setKept(k => ({ ...k, next: digits }));
+    } else {
+      if (digits !== kept.next) return backTo(1, "Those didn't match");
+      setBusy(true);
+      const message = await changePin(kept.current, digits);
+      setBusy(false);
+      if (message) return backTo(0, message);
+      return onDone();
+    }
+    setStep(step + 1);
+    setValue('');
+  };
 
   return (
-    <div className="mb-5">
-      <p className="mb-2 text-sm font-medium text-slate-800">Security</p>
-      {!open ? (
-        <>
-          <button type="button" onClick={() => { setOpen(true); setSaved(false); }} className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/40 bg-white/25 py-2.5 text-sm font-medium text-slate-600 backdrop-blur-lg hover:bg-white/40">
-            <KeyRound className="h-3.5 w-3.5" /> Change PIN
-          </button>
-          {saved && <p role="status" className="mt-2 text-xs font-medium text-emerald-600">Your PIN was changed.</p>}
-        </>
-      ) : (
-        <form onSubmit={submit} className="space-y-2.5 rounded-2xl border border-white/40 bg-white/25 p-3 backdrop-blur-lg">
-          {/* Lets a password manager save the new PIN against the right account. */}
-          <input type="text" autoComplete="username" value={displayName(user) ?? ''} readOnly hidden />
-          {field('pin-current', 'Current PIN', current, setCurrent, 'current-password')}
-          {field('pin-new', 'New PIN', next, setNext, 'new-password')}
-          {field('pin-again', 'New PIN again', again, setAgain, 'new-password')}
-          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { setOpen(false); setError(null); setCurrent(''); setNext(''); setAgain(''); }} className="flex-1 rounded-xl py-2 text-sm font-medium text-slate-500">Cancel</button>
-            <button type="submit" disabled={busy} className="flex flex-1 items-center justify-center rounded-xl bg-slate-900/85 py-2 text-sm font-medium text-white disabled:opacity-60">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save PIN'}
-            </button>
-          </div>
-        </form>
-      )}
+    <div className="px-4 pb-4 text-center">
+      <div className="mb-2 flex justify-center gap-1" aria-hidden>
+        {STEPS.map((label, i) => (
+          <span key={label} className={`h-1 rounded-full transition-all duration-300 ${i === step ? 'w-6 bg-slate-900' : i < step ? 'w-3 bg-slate-900' : 'w-3 bg-slate-300'}`} />
+        ))}
+      </div>
+      <label htmlFor="pin-step" className="block text-xs font-medium text-slate-500">{STEPS[step]}</label>
+      <div className="relative mx-auto mt-2 flex h-11 w-52 items-center justify-center gap-3">
+        {busy ? (
+          <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
+        ) : (
+          Array.from({ length: 6 }, (_, i) => (
+            <span key={i} aria-hidden className={`h-3.5 w-3.5 rounded-full transition-transform duration-200 ${i < value.length ? 'scale-110 bg-slate-900' : 'bg-slate-300'}`} />
+          ))
+        )}
+        <input
+          id="pin-step"
+          autoFocus
+          type="password"
+          inputMode="numeric"
+          autoComplete={step === 0 ? 'current-password' : 'new-password'}
+          value={value}
+          onChange={onChange}
+          className="absolute inset-0 h-full w-full text-base opacity-0"
+        />
+      </div>
+      {error && <p role="alert" className="mt-1 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
 }

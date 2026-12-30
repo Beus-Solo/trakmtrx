@@ -762,3 +762,7 @@ html.dark .dock-shell[data-edit='true']:has(.tab-lens[data-moving='true']) .tab-
 html:not(.dark) .tab-lens-rest { background: #cdff4d; box-shadow: none; }
 html:not(.dark) .tab-lens-glass { background: rgba(205, 255, 77, 0.92); box-shadow: inset 0 0 0 1px rgba(11, 11, 14, 0.08); }
 html:not(.dark) .tab-btn.text-slate-900 { color: #0b0b0e; }
+
+/* The settings sheet is nearly solid, so the tab bar behind it does not show through its rows. */
+.settings-sheet.glass.glass-clear { background: rgba(255, 255, 255, 0.95); }
+html.dark .settings-sheet.glass.glass-clear { background: rgba(16, 16, 19, 0.96); }
