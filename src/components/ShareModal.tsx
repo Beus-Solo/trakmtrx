@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { X, Trash2, UserPlus, LogOut, Pencil, Eye, Sun, Moon, SunMoon } from 'lucide-react';
+import { X, Trash2, UserPlus, LogOut, Pencil, Eye, Sun, Moon, SunMoon, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -20,9 +20,10 @@ interface Props {
   revokeViewer: (id: string) => Promise<void>;
   viewMode: boolean;
   onChangeViewMode: (viewMode: boolean) => void;
+  onOpenAdmin: () => void;
 }
 
-export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, revokeViewer, viewMode, onChangeViewMode }: Props) {
+export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, revokeViewer, viewMode, onChangeViewMode, onOpenAdmin }: Props) {
   const { user, signOut, secureAccount } = useAuth();
   const isAnonymous = (user as any)?.is_anonymous === true;
   useLockBodyScroll(true);
@@ -242,6 +243,17 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
           <div className="mb-5 rounded-2xl border border-white/40 bg-white/25 p-4 text-sm text-slate-600 backdrop-blur-lg">
             You have view-only access to this budget.
           </div>
+        )}
+
+        {/* Shown from the account's server-set role; the admin function checks it again on every request. */}
+        {user?.app_metadata?.role === 'admin' && (
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900/85 py-2.5 text-sm font-medium text-white backdrop-blur-md"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" /> Administrator
+          </button>
         )}
 
         <button

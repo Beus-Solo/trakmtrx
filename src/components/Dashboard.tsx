@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import Header from './Header';
 import MonthlyChecklist from './MonthlyChecklist';
 import ShareModal from './ShareModal';
+import AdminPanel from './AdminPanel';
 import { useBudgetData } from '../hooks/useBudgetData';
 import { useBudgetOwner } from '../hooks/useBudgetOwner';
 import { useHiddenCategories } from '../hooks/useHiddenCategories';
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const { customCategories, addCustomCategory } = useCustomCategories(ownerId);
   const { recurringStops, recurringStopsLoading, stopRecurring } = useRecurringStops(ownerId);
   const [showSettings, setShowSettings] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
 
   // A device-local toggle letting the owner browse in a locked-down "View mode" without
   // touching their actual sharing permissions. Persisted so it survives a reload/relaunch.
@@ -96,8 +98,11 @@ export default function Dashboard() {
           revokeViewer={revokeViewer}
           viewMode={viewMode}
           onChangeViewMode={setViewMode}
+          onOpenAdmin={() => { setShowSettings(false); setShowAdmin(true); }}
         />
       )}
+
+      {showAdmin && <AdminPanel onClose={() => setShowAdmin(false)} />}
     </div>
   );
 }
