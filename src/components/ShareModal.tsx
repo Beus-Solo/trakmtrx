@@ -28,7 +28,7 @@ interface Props {
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-sm';
 const viewerName = (email: string) => (isUsernameEmail(email) ? emailToUsername(email) : email);
 
-// A small button for an on/off setting. It shows which mode is in use now; tapping it switches to the other.
+// A small button for an on/off setting. It shows the mode a tap will switch to.
 function ModeButton({ icon, text, label, on, onClick }: { icon: ReactNode; text: string; label: string; on: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick}
@@ -179,10 +179,10 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             )}
 
             <div className="flex gap-2 pb-2">
-              <ModeButton label="Dark mode" text={theme === 'dark' ? 'Dark' : 'Light'} icon={theme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+              <ModeButton label="Dark mode" text={theme === 'dark' ? 'Light' : 'Dark'} icon={theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
                 on={theme === 'dark'} onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')} />
               {canEdit && (
-                <ModeButton label="View mode" text={viewMode ? 'View' : 'Edit'} icon={viewMode ? <Eye className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                <ModeButton label="View mode" text={viewMode ? 'Edit' : 'View'} icon={viewMode ? <Pencil className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   on={viewMode} onClick={() => onChangeViewMode(!viewMode)} />
               )}
             </div>
