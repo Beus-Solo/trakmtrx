@@ -23,36 +23,28 @@
 }
 
 @layer utilities {
-  /* The tab content only slides. Fading its opacity made every glass tile inside it lose its blur while the fade ran and
-     snap back at the end, which showed as a flash when switching tabs. */
+  /* Switching tabs is a quiet fade with barely any movement, from the side the new tab sits on. (Both themes now
+     have a plain page behind the cards, so fading them no longer flashes.) */
   @keyframes tab-slide-from-right {
-    from { transform: translateX(28px); }
-    to { transform: translateX(0); }
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: translateX(0); }
   }
   @keyframes tab-slide-from-left {
-    from { transform: translateX(-28px); }
-    to { transform: translateX(0); }
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
   }
   .animate-tab-slide-right {
-    animation: tab-slide-from-right 460ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: tab-slide-from-right 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
   }
   .animate-tab-slide-left {
-    animation: tab-slide-from-left 460ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: tab-slide-from-left 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
   }
-  /* The blocks of the new tab settle in one after another, a little lower each time, so the page arrives as
-     a soft cascade rather than all at once. Transforms only. */
-  @keyframes tab-rise {
-    from { transform: translateY(14px); }
-    to { transform: translateY(0); }
+  /* The summary card stays put and only what is written on it fades over. */
+  @keyframes summary-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
-  .tab-stagger > * > * {
-    animation: tab-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .tab-stagger > * > *:nth-child(2) { animation-delay: 40ms; }
-  .tab-stagger > * > *:nth-child(3) { animation-delay: 80ms; }
-  .tab-stagger > * > *:nth-child(4) { animation-delay: 120ms; }
-  .tab-stagger > * > *:nth-child(5) { animation-delay: 150ms; }
-  .tab-stagger > * > *:nth-child(n+6) { animation-delay: 175ms; }
+  .summary-swap > * { animation: summary-fade 300ms cubic-bezier(0.25, 0.1, 0.25, 1); }
 }
 
 /* One-time entrance for the login screen: the hero panel drops in, its wave curve rises into
@@ -768,9 +760,9 @@ html.dark .eye-edit { color: #ff5d73; }
 
 /* The page height follows the tab change with the same easing as the slide, so a longer or shorter tab
    eases the page below it rather than snapping. */
-.tab-height { transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.tab-height { transition: height 320ms cubic-bezier(0.25, 0.1, 0.25, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .tab-height, .tab-stagger > * > * { transition-duration: 0ms !important; animation: none !important; }
+  .tab-height, .summary-swap > *, .animate-tab-slide-right, .animate-tab-slide-left { transition-duration: 0ms !important; animation: none !important; }
 }
 
 /* The settings sheet is nearly solid, so the tab bar behind it does not show through its rows. */
