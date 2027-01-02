@@ -1278,6 +1278,11 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     window.clearTimeout(lensTimer.current);
     lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
   };
+  // What to do about an empty list: there is no add button, items are added by double-tapping the tab. In view mode
+  // say how to leave it, and say nothing to someone who can only view.
+  const emptyHint = (tab: 'Checklist' | 'Spending') =>
+    canEdit ? ` Double-tap the ${tab} tab to add one.` : onToggleViewMode ? ' Hold a tab for Edit mode to add one.' : '';
+
   const tabGestureProps = (tab: TabKey) => ({
     onPointerDown: (e: ReactPointerEvent) => {
       if (!onToggleViewMode) return;
@@ -1702,7 +1707,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         <div>
           {shoppingTransactions.length === 0 ? (
             <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
-              No shopping expenses logged yet this month. Tap + to add one.
+              No shopping expenses logged yet this month.{emptyHint('Spending')}
             </div>
           ) : (
             <section>
@@ -1746,7 +1751,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         <div className="space-y-1.5">
           {billTransactions.length === 0 ? (
             <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
-              No items yet. Tap + to add one.
+              No items yet.{emptyHint('Checklist')}
             </div>
           ) : (
             <>
