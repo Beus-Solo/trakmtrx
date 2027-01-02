@@ -2059,7 +2059,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               height/top while the keyboard animates can never leave a gap of undimmed page
               showing through — any such gap shows this translucent blur, never raw page content. */}
           <div
-            className={`fixed inset-0 z-20 bg-zinc-100/25 backdrop-blur-md ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
+            className={`add-backdrop fixed inset-0 z-20 bg-zinc-100/25 backdrop-blur-md ${sheetClosing ? 'animate-fade-out' : 'animate-fade-in'}`}
             onClick={() => closeAddSheet()}
           />
           {/* The sheet stays sized to its own content, positioned within the keyboard-aware visual
@@ -2072,7 +2072,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             style={{ top: visualViewportTop, height: visualViewportHeight ?? '100dvh' }}
           >
             <div
-              className={`pointer-events-auto flex w-full max-w-md flex-col overflow-hidden shadow-2xl sm:rounded-3xl ${
+              className={`add-sheet pointer-events-auto flex w-full max-w-md flex-col overflow-hidden shadow-2xl sm:rounded-3xl ${
                 sheetClosing ? 'animate-sheet-down' : 'animate-sheet-up'
               } ${
                 'h-full sm:h-auto sm:max-h-full'
