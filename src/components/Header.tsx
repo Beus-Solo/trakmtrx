@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { displayName } from '../lib/username';
+import Avatar from './Avatar';
 
 interface Props {
   onOpenSettings: () => void;
@@ -17,7 +18,7 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
   const animate = mounted.current;
 
   // "Good Afternoon / Sam!": the chosen username, or the part of an email before the @, or a friendly stand-in.
-  const { user } = useAuth();
+  const { user, avatar } = useAuth();
   const raw = (displayName(user) ?? 'there').split('@')[0];
   const name = raw.charAt(0).toUpperCase() + raw.slice(1);
   const hour = new Date().getHours();
@@ -53,9 +54,9 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
             type="button"
             onClick={onOpenSettings}
             aria-label="Profile and settings"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-900 text-lg font-semibold text-white shadow-sm transition-transform active:scale-90"
+            className="shrink-0 rounded-full shadow-sm transition-transform active:scale-90"
           >
-            {name.charAt(0)}
+            <Avatar id={avatar} name={name} className="h-12 w-12 text-lg" />
           </button>
         </div>
       </div>

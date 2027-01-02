@@ -21,6 +21,9 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   changePin: (current: string, next: string) => Promise<string | null>;
   secureAccount: (email: string, password: string) => Promise<string | null>;
+  /** The chosen profile face (an id from the Avatar set), or null for the initial. */
+  avatar: string | null;
+  chooseAvatar: (id: string | null) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -36,6 +39,8 @@ const AuthContext = createContext<AuthContextType>({
   signOut: async () => {},
   changePin: async () => 'Not ready',
   secureAccount: async () => 'Not ready',
+  avatar: null,
+  chooseAvatar: async () => 'Not ready',
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -43,6 +48,8 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  // Kept apart from `user`, which is deliberately not replaced when only its details change.
+  const [avatar, setAvatar] = useState<string | null>(null);
   const [resetting, setResetting] = useState(openedFromResetLink);
 
   // Whether someone was signed in the last time we looked (null until the first answer arrives).
@@ -64,6 +71,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       hadUser.current = has;
       if (nextUser) registerUsername(nextUser);
+      setAvatar(nextUser?.user_metadata?.avatar ?? null);
       // supabase-js announces the session again every time the app comes back to the foreground. If it is the same
       // person, keep the existing user object, so nothing downstream reloads or re-renders for no reason.
       setUser(prev => (prev && nextUser && prev.id === nextUser.id ? prev : nextUser));
@@ -140,13 +148,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
+  const chooseAvatar = async (id: string | null) => {
+    const previous = avatar;
+    setAvatar(id);
+    // Stored on the account, so it follows the person to their other devices.
+    const { error } = await supabase.auth.updateUser({ data: { avatar: id } });
+    if (error) setAvatar(previous);
+    return error?.message ?? null;
+  };
+
   const secureAccount = async (email: string, password: string) => {
     const { error } = await supabase.auth.updateUser({ email, password });
     return error?.message ?? null;
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, verifyCode, resendCode, sendResetLink, resetting, saveNewPin, signOut, changePin, secureAccount }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, verifyCode, resendCode, sendResetLink, resetting, saveNewPin, signOut, changePin, secureAccount, avatar, chooseAvatar }}>
       {children}
     </AuthContext.Provider>
   );
