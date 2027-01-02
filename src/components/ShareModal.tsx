@@ -1,5 +1,5 @@
 import { useState, FormEvent, ReactNode } from 'react';
-import { X, ChevronRight, ArrowUp, Check, Loader2 } from 'lucide-react';
+import { X, ChevronRight, ArrowUp, Check, Loader2, Sun, Moon, SunMoon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -27,10 +27,10 @@ interface Props {
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-sm';
 const viewerName = (email: string) => (isUsernameEmail(email) ? emailToUsername(email) : email);
 
-const THEMES: { value: ThemePreference; label: string }[] = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'system', label: 'Auto' },
+const THEMES: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+  { value: 'system', label: 'Auto', Icon: SunMoon },
 ];
 
 function Row({ title, end, open, onClick }: { title: string; end?: ReactNode; open?: boolean; onClick: () => void }) {
@@ -129,10 +129,11 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
               </button>
             </div>
 
-            <div role="radiogroup" aria-label="Appearance" className="mb-2 flex rounded-full bg-slate-100 p-1">
-              {THEMES.map(({ value, label }) => (
+            <div role="radiogroup" aria-label="Appearance" className="mb-2 grid grid-cols-3 gap-2">
+              {THEMES.map(({ value, label, Icon }) => (
                 <button key={value} type="button" role="radio" aria-checked={theme === value} onClick={() => chooseTheme(value)}
-                  className={`flex-1 rounded-full py-1.5 text-[13px] transition-colors ${theme === value ? 'bg-slate-900 font-semibold text-white' : 'text-slate-500'}`}>
+                  className={`flex flex-col items-center gap-1.5 rounded-2xl py-3 text-xs transition-transform active:scale-95 ${theme === value ? 'bg-slate-900 font-semibold text-white' : 'bg-slate-100 text-slate-500'}`}>
+                  <Icon className="h-5 w-5" />
                   {label}
                 </button>
               ))}
