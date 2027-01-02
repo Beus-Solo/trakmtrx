@@ -64,7 +64,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <Header
         onOpenSettings={() => setShowSettings(true)}
         viewMode={viewMode}
