@@ -1,11 +1,12 @@
 import { useState, FormEvent, ReactNode } from 'react';
-import { X, ChevronRight, ArrowUp, Check, Loader2 } from 'lucide-react';
+import { X, ChevronRight, ArrowUp, Check, Loader2, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
 import ChangePin from './ChangePin';
+import Avatar, { AVATARS } from './Avatar';
 
 interface Viewer {
   id: string;
@@ -50,7 +51,7 @@ function Row({ title, end, open, onClick }: { title: string; end?: ReactNode; op
 }
 
 export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, revokeViewer, viewMode, onChangeViewMode, onOpenAdmin }: Props) {
-  const { user, signOut, secureAccount } = useAuth();
+  const { user, signOut, secureAccount, avatar, chooseAvatar } = useAuth();
   const isAnonymous = (user as any)?.is_anonymous === true;
   const isAdmin = user?.app_metadata?.role === 'admin';
   const name = displayName(user) ?? 'Guest';
@@ -59,6 +60,14 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
 
   const [theme, setTheme] = useState<ThemePreference>(getThemePreference);
   const chooseTheme = (next: ThemePreference) => { setTheme(next); setThemePreference(next); };
+
+  const [picking, setPicking] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const pick = async (id: string | null) => {
+    setAvatarError(null);
+    const message = await chooseAvatar(id);
+    if (message) setAvatarError(message);
+  };
 
   const [open, setOpen] = useState<'share' | 'pin' | null>(null);
   const toggle = (section: 'share' | 'pin') => { setOpen(open === section ? null : section); setPinSaved(false); setRemoving(null); };
@@ -126,7 +135,13 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
         >
           <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <p className="min-w-0 truncate text-lg font-semibold text-slate-900">
+              <button type="button" onClick={() => setPicking(p => !p)} aria-expanded={picking} aria-label="Change profile icon" className="relative rounded-full active:scale-95">
+                <Avatar id={avatar} name={name} className="h-12 w-12 text-lg" />
+                <span aria-hidden className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-700 ring-1 ring-slate-500/20">
+                  <Pencil className="h-2.5 w-2.5" />
+                </span>
+              </button>
+              <p className="min-w-0 flex-1 truncate text-lg font-semibold text-slate-900">
                 {name}
                 {!canEdit && <span className="ml-2 text-xs font-normal text-slate-400">View only</span>}
               </p>
@@ -134,6 +149,22 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {picking && (
+              <div role="radiogroup" aria-label="Profile icon" className="mb-3 grid grid-cols-5 gap-2.5">
+                {[null, ...AVATARS.map(a => a.id)].map(id => {
+                  const chosen = (avatar ?? null) === id;
+                  return (
+                    <button key={id ?? 'initial'} type="button" role="radio" aria-checked={chosen} aria-label={id ? AVATARS.find(a => a.id === id)!.name : 'Initial'}
+                      onClick={() => void pick(id)}
+                      className={`rounded-full border-2 p-0.5 transition-transform active:scale-90 ${chosen ? 'border-slate-900' : 'border-transparent'}`}>
+                      <Avatar id={id} name={name} className="aspect-square w-full text-base" />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {avatarError && <p role="alert" className="mb-2 text-xs text-red-600">{avatarError}</p>}
 
             {isAnonymous && (
               <form onSubmit={handleSecure} className="space-y-2 py-3">
