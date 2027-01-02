@@ -1,12 +1,12 @@
 import { useState, FormEvent, ReactNode } from 'react';
-import { X, ChevronRight, ArrowUp, Check, Loader2, Pencil } from 'lucide-react';
+import { X, ChevronRight, ArrowUp, Check, Loader2, Pencil, Moon, Sun, Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
 import ChangePin from './ChangePin';
-import Avatar, { AVATARS, type AvatarGroup } from './Avatar';
+import Avatar, { AVATARS } from './Avatar';
 
 interface Viewer {
   id: string;
@@ -28,14 +28,13 @@ interface Props {
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-sm';
 const viewerName = (email: string) => (isUsernameEmail(email) ? emailToUsername(email) : email);
 
-function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+// A small button for an on/off setting. It shows which mode is in use now; tapping it switches to the other.
+function ModeButton({ icon, text, label, on, onClick }: { icon: ReactNode; text: string; label: string; on: boolean; onClick: () => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-3 py-3.5 text-left">
-      <span className="flex-1 text-[15px] text-slate-800">{label}</span>
-      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? 'bg-slate-900' : 'bg-slate-300'}`}>
-        {/* Off: a plain white knob in either mode. On: it takes the sheet colour, so it stands out on the accent. */}
-        <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full transition-transform duration-300 ${on ? 'translate-x-4 bg-white' : ''}`} style={on ? undefined : { background: '#fff' }} />
-      </span>
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick}
+      className="flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700 transition-transform active:scale-90">
+      <span key={text} className="animate-pop flex">{icon}</span>
+      {text}
     </button>
   );
 }
@@ -62,8 +61,6 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
   const chooseTheme = (next: ThemePreference) => { setTheme(next); setThemePreference(next); };
 
   const [picking, setPicking] = useState(false);
-  // Opens on the group of the face already chosen.
-  const [faces, setFaces] = useState<AvatarGroup>(() => AVATARS.find(a => a.id === avatar)?.group ?? 'female');
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const pick = async (id: string | null) => {
     setAvatarError(null);
@@ -153,27 +150,17 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             </div>
 
             {picking && (
-              <div className="mb-3">
-                <div role="tablist" aria-label="Faces" className="mb-3 flex rounded-full bg-slate-100 p-1">
-                  {(['female', 'male'] as const).map(group => (
-                    <button key={group} type="button" role="tab" aria-selected={faces === group} onClick={() => setFaces(group)}
-                      className={`flex-1 rounded-full py-1.5 text-[13px] capitalize ${faces === group ? 'bg-slate-900 font-semibold text-white' : 'text-slate-500'}`}>
-                      {group}
+              <div role="radiogroup" aria-label="Profile icon" className="mb-3 grid grid-cols-5 gap-2.5">
+                {[null, ...AVATARS.map(a => a.id)].map(id => {
+                  const chosen = (avatar ?? null) === id;
+                  return (
+                    <button key={id ?? 'initial'} type="button" role="radio" aria-checked={chosen} aria-label={id ? AVATARS.find(a => a.id === id)!.name : 'Initial'}
+                      onClick={() => void pick(id)}
+                      className={`rounded-full border-2 p-0.5 transition-transform active:scale-90 ${chosen ? 'border-slate-900' : 'border-transparent'}`}>
+                      <Avatar id={id} name={name} className="aspect-square w-full text-base" />
                     </button>
-                  ))}
-                </div>
-                <div role="radiogroup" aria-label="Profile icon" className="grid grid-cols-4 gap-3">
-                  {[null, ...AVATARS.filter(a => a.group === faces).map(a => a.id)].map(id => {
-                    const chosen = (avatar ?? null) === id;
-                    return (
-                      <button key={id ?? 'initial'} type="button" role="radio" aria-checked={chosen} aria-label={id ? AVATARS.find(a => a.id === id)!.name : 'Initial'}
-                        onClick={() => void pick(id)}
-                        className={`rounded-full border-2 p-0.5 transition-transform active:scale-90 ${chosen ? 'border-slate-900' : 'border-transparent'}`}>
-                        <Avatar id={id} name={name} className="aspect-square w-full text-lg" />
-                      </button>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
             )}
             {avatarError && <p role="alert" className="mb-2 text-xs text-red-600">{avatarError}</p>}
@@ -191,10 +178,16 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
               </form>
             )}
 
-            <div className="divide-y divide-slate-500/10">
-              <Toggle label="Dark mode" on={theme === 'dark'} onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')} />
-              {canEdit && <Toggle label="View mode" on={viewMode} onClick={() => onChangeViewMode(!viewMode)} />}
+            <div className="flex gap-2 pb-2">
+              <ModeButton label="Dark mode" text={theme === 'dark' ? 'Dark' : 'Light'} icon={theme === 'dark' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+                on={theme === 'dark'} onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')} />
+              {canEdit && (
+                <ModeButton label="View mode" text={viewMode ? 'View' : 'Edit'} icon={viewMode ? <Eye className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+                  on={viewMode} onClick={() => onChangeViewMode(!viewMode)} />
+              )}
+            </div>
 
+            <div className="divide-y divide-slate-500/10">
               {canEdit && (
                 <div>
                   <Row

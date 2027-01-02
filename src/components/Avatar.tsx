@@ -3,12 +3,9 @@
 
 const INK = '#2a1a16';
 
-export type AvatarGroup = 'female' | 'male';
-
 interface Face {
   id: string;
   name: string;
-  group: AvatarGroup;
   bg: string;
   skin: string;
   hair: string;
@@ -22,32 +19,32 @@ interface Face {
 }
 
 export const AVATARS: Face[] = [
-  { id: 'mango', name: 'Mango', group: 'male', bg: '#f8de4b', skin: '#f2b98c', hair: '#221512', shirt: '#17171a', style: 'short', eyes: 'flat', mouth: 'flat' },
-  { id: 'sprout', name: 'Sprout', group: 'female', bg: '#b1d27c', skin: '#e9a77c', hair: '#3a231b', shirt: '#f3ecd8', style: 'long', eyes: 'spark', mouth: 'pout', glasses: 'round', extras: ['sprout', 'stars'] },
-  { id: 'cherry', name: 'Cherry', group: 'male', bg: '#e23b2e', skin: '#fdf1e8', hair: '#151114', shirt: '#17171a', style: 'spiky', eyes: 'dot', mouth: 'flat', glasses: 'round' },
-  { id: 'cocoa', name: 'Cocoa', group: 'male', bg: '#f6ecd9', skin: '#eab48c', hair: '#6b442f', shirt: '#c7a58a', style: 'curly', eyes: 'dot', mouth: 'smile', glasses: 'round' },
-  { id: 'berry', name: 'Berry', group: 'female', bg: '#e0526c', skin: '#f3bd97', hair: '#2f2140', shirt: '#dc8fc0', style: 'fluffy', eyes: 'happy', mouth: 'grin', glasses: 'round', extras: ['stars'] },
-  { id: 'sky', name: 'Sky', group: 'male', bg: '#dbe9ff', skin: '#fbe3d0', hair: '#2a55a8', shirt: '#2a55a8', style: 'curly', eyes: 'flat', mouth: 'flat', glasses: 'square' },
-  { id: 'skater', name: 'Skater', group: 'male', bg: '#ffffff', skin: '#e0a57c', hair: '#1c1412', shirt: '#3b5b8c', style: 'spiky', eyes: 'flat', mouth: 'pout', glasses: 'square', extras: ['cap'] },
-  { id: 'frog', name: 'Froggy', group: 'female', bg: '#d9c193', skin: '#f0bd9a', hair: '#5b3a2a', shirt: '#7f92b8', style: 'long', eyes: 'spark', mouth: 'smile', extras: ['hood'] },
-  { id: 'witch', name: 'Witch', group: 'female', bg: '#87713f', skin: '#eed3b4', hair: '#7a4326', shirt: '#3d2a23', style: 'buns', eyes: 'happy', mouth: 'smile', extras: ['witch'] },
-  { id: 'sunny', name: 'Sunny', group: 'female', bg: '#86c9c2', skin: '#eeb083', hair: '#2b1b17', shirt: '#e9a332', style: 'fluffy', eyes: 'dot', mouth: 'open', glasses: 'round', extras: ['hoops'] },
-  { id: 'beat', name: 'Beat', group: 'female', bg: '#b99ad8', skin: '#c98760', hair: '#191113', shirt: '#2b2b31', style: 'bob', eyes: 'happy', mouth: 'smile', extras: ['headphones'] },
-  { id: 'cool', name: 'Cool', group: 'male', bg: '#e8883c', skin: '#b9784f', hair: '#17100e', shirt: '#f4f0e6', style: 'bowl', eyes: 'dot', mouth: 'grin', glasses: 'shades', extras: ['beanie'] },
+  { id: 'mango', name: 'Mango', bg: '#f8de4b', skin: '#f2b98c', hair: '#221512', shirt: '#17171a', style: 'short', eyes: 'flat', mouth: 'flat' },
+  { id: 'sprout', name: 'Sprout', bg: '#b1d27c', skin: '#e9a77c', hair: '#3a231b', shirt: '#f3ecd8', style: 'long', eyes: 'spark', mouth: 'pout', glasses: 'round', extras: ['sprout', 'stars'] },
+  { id: 'cherry', name: 'Cherry', bg: '#e23b2e', skin: '#fdf1e8', hair: '#151114', shirt: '#17171a', style: 'spiky', eyes: 'dot', mouth: 'flat', glasses: 'round' },
+  { id: 'cocoa', name: 'Cocoa', bg: '#f6ecd9', skin: '#eab48c', hair: '#6b442f', shirt: '#c7a58a', style: 'curly', eyes: 'dot', mouth: 'smile', glasses: 'round' },
+  { id: 'berry', name: 'Berry', bg: '#e0526c', skin: '#f3bd97', hair: '#2f2140', shirt: '#dc8fc0', style: 'fluffy', eyes: 'happy', mouth: 'grin', glasses: 'round', extras: ['stars'] },
+  { id: 'sky', name: 'Sky', bg: '#dbe9ff', skin: '#fbe3d0', hair: '#2a55a8', shirt: '#2a55a8', style: 'curly', eyes: 'flat', mouth: 'flat', glasses: 'square' },
+  { id: 'skater', name: 'Skater', bg: '#ffffff', skin: '#e0a57c', hair: '#1c1412', shirt: '#3b5b8c', style: 'spiky', eyes: 'flat', mouth: 'pout', glasses: 'square', extras: ['cap'] },
+  { id: 'frog', name: 'Froggy', bg: '#d9c193', skin: '#f0bd9a', hair: '#5b3a2a', shirt: '#7f92b8', style: 'long', eyes: 'spark', mouth: 'smile', extras: ['hood'] },
+  { id: 'witch', name: 'Witch', bg: '#87713f', skin: '#eed3b4', hair: '#7a4326', shirt: '#3d2a23', style: 'buns', eyes: 'happy', mouth: 'smile', extras: ['witch'] },
+  { id: 'sunny', name: 'Sunny', bg: '#86c9c2', skin: '#eeb083', hair: '#2b1b17', shirt: '#e9a332', style: 'fluffy', eyes: 'dot', mouth: 'open', glasses: 'round', extras: ['hoops'] },
+  { id: 'beat', name: 'Beat', bg: '#b99ad8', skin: '#c98760', hair: '#191113', shirt: '#2b2b31', style: 'bob', eyes: 'happy', mouth: 'smile', extras: ['headphones'] },
+  { id: 'cool', name: 'Cool', bg: '#e8883c', skin: '#b9784f', hair: '#17100e', shirt: '#f4f0e6', style: 'bowl', eyes: 'dot', mouth: 'grin', glasses: 'shades', extras: ['beanie'] },
 
-  { id: 'peach', name: 'Peach', group: 'female', bg: '#ffc9c2', skin: '#f6c3a0', hair: '#8a4a24', shirt: '#ffffff', style: 'ponytail', eyes: 'wink', mouth: 'tongue', brows: 'raised', extras: ['freckles'] },
-  { id: 'bloom', name: 'Bloom', group: 'female', bg: '#a8dcc0', skin: '#d99a70', hair: '#231512', shirt: '#f26d8d', style: 'pigtails', eyes: 'heart', mouth: 'smile', extras: ['flower'] },
-  { id: 'grump', name: 'Grumpy', group: 'female', bg: '#5fb3b3', skin: '#fbe0cc', hair: '#3b2a55', shirt: '#2b2b31', style: 'long', eyes: 'dot', mouth: 'frown', brows: 'angry', glasses: 'square' },
-  { id: 'doze', name: 'Dozy', group: 'female', bg: '#cdbcf0', skin: '#eab48c', hair: '#5a2d4f', shirt: '#7c6bd0', style: 'bob', eyes: 'sleepy', mouth: 'o', extras: ['freckles'] },
-  { id: 'wow', name: 'Wow', group: 'female', bg: '#ffb45c', skin: '#a96c46', hair: '#1d1210', shirt: '#2f8f83', style: 'fluffy', eyes: 'wide', mouth: 'o', brows: 'raised', extras: ['hoops'] },
-  { id: 'ribbon', name: 'Ribbon', group: 'female', bg: '#f3d6f2', skin: '#fbd9c0', hair: '#c8742e', shirt: '#e0526c', style: 'long', eyes: 'happy', mouth: 'laugh', extras: ['bow'] },
+  { id: 'peach', name: 'Peach', bg: '#ffc9c2', skin: '#f6c3a0', hair: '#8a4a24', shirt: '#ffffff', style: 'ponytail', eyes: 'wink', mouth: 'tongue', brows: 'raised', extras: ['freckles'] },
+  { id: 'bloom', name: 'Bloom', bg: '#a8dcc0', skin: '#d99a70', hair: '#231512', shirt: '#f26d8d', style: 'pigtails', eyes: 'heart', mouth: 'smile', extras: ['flower'] },
+  { id: 'grump', name: 'Grumpy', bg: '#5fb3b3', skin: '#fbe0cc', hair: '#3b2a55', shirt: '#2b2b31', style: 'long', eyes: 'dot', mouth: 'frown', brows: 'angry', glasses: 'square' },
+  { id: 'doze', name: 'Dozy', bg: '#cdbcf0', skin: '#eab48c', hair: '#5a2d4f', shirt: '#7c6bd0', style: 'bob', eyes: 'sleepy', mouth: 'o', extras: ['freckles'] },
+  { id: 'wow', name: 'Wow', bg: '#ffb45c', skin: '#a96c46', hair: '#1d1210', shirt: '#2f8f83', style: 'fluffy', eyes: 'wide', mouth: 'o', brows: 'raised', extras: ['hoops'] },
+  { id: 'ribbon', name: 'Ribbon', bg: '#f3d6f2', skin: '#fbd9c0', hair: '#c8742e', shirt: '#e0526c', style: 'long', eyes: 'happy', mouth: 'laugh', extras: ['bow'] },
 
-  { id: 'smirk', name: 'Smirk', group: 'male', bg: '#33406b', skin: '#eeb98f', hair: '#241815', shirt: '#e9e4d8', style: 'part', eyes: 'flat', mouth: 'smirk', brows: 'raised', extras: ['stubble'] },
-  { id: 'joy', name: 'Joy', group: 'male', bg: '#ffd166', skin: '#9d6240', hair: '#1a100d', shirt: '#2d6cdf', style: 'curly', eyes: 'happy', mouth: 'laugh' },
-  { id: 'fierce', name: 'Fierce', group: 'male', bg: '#7b2d2d', skin: '#f2c4a2', hair: '#d8c27a', shirt: '#17171a', style: 'spiky', eyes: 'dot', mouth: 'frown', brows: 'angry' },
-  { id: 'wink', name: 'Wink', group: 'male', bg: '#9fd0f5', skin: '#f3c6a0', hair: '#7a3f1d', shirt: '#2a7a52', style: 'short', eyes: 'wink', mouth: 'grin', extras: ['freckles'] },
-  { id: 'gasp', name: 'Gasp', group: 'male', bg: '#c9e265', skin: '#c08560', hair: '#241611', shirt: '#6b4fd1', style: 'buzz', eyes: 'wide', mouth: 'o', brows: 'raised' },
-  { id: 'chill', name: 'Chill', group: 'male', bg: '#6fbfa8', skin: '#e6ad82', hair: '#3b251a', shirt: '#30343f', style: 'bowl', eyes: 'sleepy', mouth: 'smile', extras: ['beard', 'headphones'] },
+  { id: 'smirk', name: 'Smirk', bg: '#33406b', skin: '#eeb98f', hair: '#241815', shirt: '#e9e4d8', style: 'part', eyes: 'flat', mouth: 'smirk', brows: 'raised', extras: ['stubble'] },
+  { id: 'joy', name: 'Joy', bg: '#ffd166', skin: '#9d6240', hair: '#1a100d', shirt: '#2d6cdf', style: 'curly', eyes: 'happy', mouth: 'laugh' },
+  { id: 'fierce', name: 'Fierce', bg: '#7b2d2d', skin: '#f2c4a2', hair: '#d8c27a', shirt: '#17171a', style: 'spiky', eyes: 'dot', mouth: 'frown', brows: 'angry' },
+  { id: 'wink', name: 'Wink', bg: '#9fd0f5', skin: '#f3c6a0', hair: '#7a3f1d', shirt: '#2a7a52', style: 'short', eyes: 'wink', mouth: 'grin', extras: ['freckles'] },
+  { id: 'gasp', name: 'Gasp', bg: '#c9e265', skin: '#c08560', hair: '#241611', shirt: '#6b4fd1', style: 'buzz', eyes: 'wide', mouth: 'o', brows: 'raised' },
+  { id: 'chill', name: 'Chill', bg: '#6fbfa8', skin: '#e6ad82', hair: '#3b251a', shirt: '#30343f', style: 'bowl', eyes: 'sleepy', mouth: 'smile', extras: ['beard', 'headphones'] },
 ];
 
 const star = (x: number, y: number, r: number) =>
