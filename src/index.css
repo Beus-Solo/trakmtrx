@@ -23,28 +23,23 @@
 }
 
 @layer utilities {
-  /* Switching tabs is a quiet fade with barely any movement, from the side the new tab sits on. (Both themes now
-     have a plain page behind the cards, so fading them no longer flashes.) */
+  /* Switching tabs is a very small drift from the side the new tab sits on, and nothing else. Never fade the tab's
+     content: a glass card inside a half-transparent parent loses its blur and white fill, so it flickers grey
+     and snaps back. */
   @keyframes tab-slide-from-right {
-    from { opacity: 0; transform: translateX(8px); }
-    to { opacity: 1; transform: translateX(0); }
+    from { transform: translateX(10px); }
+    to { transform: translateX(0); }
   }
   @keyframes tab-slide-from-left {
-    from { opacity: 0; transform: translateX(-8px); }
-    to { opacity: 1; transform: translateX(0); }
+    from { transform: translateX(-10px); }
+    to { transform: translateX(0); }
   }
   .animate-tab-slide-right {
-    animation: tab-slide-from-right 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+    animation: tab-slide-from-right 280ms cubic-bezier(0.25, 0.1, 0.25, 1);
   }
   .animate-tab-slide-left {
-    animation: tab-slide-from-left 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+    animation: tab-slide-from-left 280ms cubic-bezier(0.25, 0.1, 0.25, 1);
   }
-  /* The summary card stays put and only what is written on it fades over. */
-  @keyframes summary-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-  .summary-swap > * { animation: summary-fade 300ms cubic-bezier(0.25, 0.1, 0.25, 1); }
 }
 
 /* One-time entrance for the login screen: the hero panel drops in, its wave curve rises into
@@ -762,7 +757,7 @@ html.dark .eye-edit { color: #ff5d73; }
    eases the page below it rather than snapping. */
 .tab-height { transition: height 320ms cubic-bezier(0.25, 0.1, 0.25, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .tab-height, .summary-swap > *, .animate-tab-slide-right, .animate-tab-slide-left { transition-duration: 0ms !important; animation: none !important; }
+  .tab-height, .animate-tab-slide-right, .animate-tab-slide-left { transition-duration: 0ms !important; animation: none !important; }
 }
 
 /* The settings sheet is nearly solid, so the tab bar behind it does not show through its rows. */

@@ -1446,7 +1446,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               }
             ];
         return (
-          <div key={activeTab} className="summary-swap glass rounded-3xl p-5">
+          <div className="glass rounded-3xl p-5">
             <div className="flex items-center justify-between gap-2 text-slate-700">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-white">
