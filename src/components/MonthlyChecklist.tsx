@@ -1951,7 +1951,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       <div aria-hidden className="ambient" data-tab={activeTab} />
 
       {/* Floating dock: the tabs, with a + button in edit mode. Hold a tab to switch Edit / View mode. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
+      <div className="dock-fade pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
         {!showAddModal && !showExportModal && !dockCompact && !addMenu && onToggleViewMode && (
           <p
             aria-hidden={!hintVisible}
