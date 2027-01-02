@@ -766,3 +766,6 @@ html:not(.dark) .tab-btn.text-slate-900 { color: #0b0b0e; }
 /* The settings sheet is nearly solid, so the tab bar behind it does not show through its rows. */
 .settings-sheet.glass.glass-clear { background: rgba(255, 255, 255, 0.95); }
 html.dark .settings-sheet.glass.glass-clear { background: rgba(16, 16, 19, 0.96); }
+
+/* Light mode has no coloured light behind the page: a plain background. */
+html:not(.dark) .ambient { display: none; }
