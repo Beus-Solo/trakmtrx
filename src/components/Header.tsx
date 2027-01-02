@@ -56,7 +56,7 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
             aria-label="Profile and settings"
             className="shrink-0 rounded-full shadow-sm transition-transform active:scale-90"
           >
-            <Avatar id={avatar} name={name} className="h-12 w-12 text-lg" />
+            <Avatar id={avatar} name={name} className="h-16 w-16 text-2xl" />
           </button>
         </div>
       </div>
