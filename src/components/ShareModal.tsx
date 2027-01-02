@@ -1,7 +1,7 @@
 import { useState, FormEvent, ReactNode } from 'react';
 import { X, ChevronRight, ArrowUp, Check, Loader2, Pencil, Moon, Sun, Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
+import { usernameToEmail, emailToUsername, isUsernameEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
@@ -90,7 +90,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
     if (!invite.trim()) return;
     setInviteError(null);
     setInviteBusy(true);
-    const err = await inviteViewer(loginToEmail(invite));
+    const err = await inviteViewer(invite);
     setInviteBusy(false);
     if (err) setInviteError(err);
     else setInvite('');
@@ -199,7 +199,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
                   {open === 'share' && (
                     <div className="space-y-2 pb-3">
                       <form onSubmit={handleInvite} className="flex gap-2">
-                        <input type="text" autoCapitalize="none" autoCorrect="off" aria-label="Invite by email" placeholder="Invite by email" value={invite} onChange={e => { setInvite(e.target.value); setInviteError(null); }} className={INPUT} />
+                        <input type="text" autoCapitalize="none" autoCorrect="off" aria-label="Invite by username or email" placeholder="Username or email" value={invite} onChange={e => { setInvite(e.target.value); setInviteError(null); }} className={INPUT} />
                         <button type="submit" disabled={inviteBusy || !invite.trim()} aria-label="Send invite" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white disabled:opacity-30">
                           {inviteBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
                         </button>

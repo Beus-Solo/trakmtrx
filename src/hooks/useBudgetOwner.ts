@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { callAccount } from '../lib/account';
 
 interface ViewerInfo {
   id: string;
@@ -87,10 +88,17 @@ export const useBudgetOwner = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  const inviteViewer = async (email: string) => {
+  /** Share with an email address (claimed when they next open the app) or a username (linked at once). */
+  const inviteViewer = async (emailOrUsername: string) => {
     if (!user) return 'Not signed in';
-    const trimmed = email.trim().toLowerCase();
-    if (!trimmed) return 'Enter an email address';
+    const trimmed = emailOrUsername.trim().toLowerCase();
+    if (!trimmed) return 'Enter a username or email';
+    if (!trimmed.includes('@')) {
+      const reply = await callAccount('share', { username: trimmed });
+      if (reply.error) return reply.error;
+      await refreshViewers();
+      return null;
+    }
     const { error } = await supabase.from('shared_access').insert({
       owner_id: user.id,
       viewer_email: trimmed

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Eye } from 'lucide-react';
+import { Eye, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { displayName } from '../lib/username';
 import Avatar from './Avatar';
@@ -9,9 +9,11 @@ interface Props {
   viewMode?: boolean;
   canToggleViewMode?: boolean;
   onToggleViewMode?: () => void;
+  /** 'owner' while your budget is shared with someone; 'viewing' while you are looking at someone else's. */
+  sharing?: 'owner' | 'viewing' | null;
 }
 
-export default function Header({ onOpenSettings, viewMode, canToggleViewMode, onToggleViewMode }: Props) {
+export default function Header({ onOpenSettings, viewMode, canToggleViewMode, onToggleViewMode, sharing }: Props) {
   // Only animate when the mode actually changes, not when the app first opens.
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; }, []);
@@ -53,10 +55,16 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
           <button
             type="button"
             onClick={onOpenSettings}
-            aria-label="Profile and settings"
-            className="shrink-0 rounded-full shadow-sm transition-transform active:scale-90"
+            aria-label={sharing === 'owner' ? 'Profile and settings. Sharing is on.' : sharing === 'viewing' ? "Profile and settings. Viewing a shared budget." : 'Profile and settings'}
+            className="relative shrink-0 rounded-full shadow-sm transition-transform active:scale-90"
           >
             <Avatar id={avatar} name={name} className="h-16 w-16 text-2xl" />
+            {/* Sharing is on: a little "people" badge sits on the corner of the profile icon. */}
+            {sharing && (
+              <span aria-hidden className="animate-pop absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-zinc-100 bg-emerald-500 text-black">
+                <Users className="h-3 w-3" strokeWidth={2.6} />
+              </span>
+            )}
           </button>
         </div>
       </div>

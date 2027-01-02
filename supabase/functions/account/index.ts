@@ -2,6 +2,7 @@
 //   available  is this username free?
 //   register   (signed in, email verified) record the username and email it to its owner, once
 //   login      log in with a username and PIN, without ever revealing the account's email
+//   share      (signed in) give a username view-only access to your budget, again without revealing their email
 // Email is sent only when the SMTP_USER and SMTP_PASS secrets are set (SMTP_HOST defaults to Gmail).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@6';
@@ -72,6 +73,34 @@ async function register(req: Request) {
   return { ok: true, emailed: sent };
 }
 
+// Older username-only accounts have no row in `usernames`; their sign-in address is the username.
+async function accountIdFor(username: string): Promise<string | null> {
+  const { data: row } = await admin.from('usernames').select('user_id').eq('username', username).maybeSingle();
+  if (row) return row.user_id;
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) throw error;
+    const found = data.users.find(u => u.email === `${username}@household.local`);
+    if (found) return found.id;
+    if (data.users.length < 200) return null;
+  }
+}
+
+async function share(req: Request, username: string) {
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+  const { data: { user } } = await admin.auth.getUser(token);
+  if (!user) return { error: 'Not signed in' };
+  const viewer = VALID.test(username) ? await accountIdFor(username) : null;
+  if (!viewer) return { error: 'No account with that username' };
+  if (viewer === user.id) return { error: 'That is your own username' };
+  const { data: already } = await admin.from('shared_access').select('id').eq('owner_id', user.id).eq('viewer_id', viewer);
+  if (already?.length) return { error: 'Already shared with them' };
+  // Linked straight to their account. The address column just records the username, for your list.
+  const { error } = await admin.from('shared_access').insert({ owner_id: user.id, viewer_id: viewer, viewer_email: `${username}@household.local` });
+  if (error) return { error: 'Could not share. Try again.' };
+  return { ok: true };
+}
+
 async function login(username: string, pin: string) {
   const { data } = await admin.rpc('claim_login_attempt', { name: username });
   const claim = data?.[0];
@@ -99,6 +128,7 @@ Deno.serve(async (req) => {
       return reply({ available: !data });
     }
     if (body.action === 'register') return reply(await register(req));
+    if (body.action === 'share') return reply(await share(req, username));
     if (body.action === 'login') return reply(await login(username, String(body.pin ?? '')));
     return reply({ error: 'Unknown action' });
   } catch (err) {
