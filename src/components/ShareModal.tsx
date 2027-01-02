@@ -1,5 +1,5 @@
 import { useState, FormEvent, ReactNode } from 'react';
-import { X, ChevronRight, ArrowUp, Check, Loader2, Sun, Moon, SunMoon } from 'lucide-react';
+import { X, ChevronRight, ArrowUp, Check, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usernameToEmail, emailToUsername, isUsernameEmail, loginToEmail, displayName } from '../lib/username';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
@@ -27,11 +27,17 @@ interface Props {
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-slate-400 sm:text-sm';
 const viewerName = (email: string) => (isUsernameEmail(email) ? emailToUsername(email) : email);
 
-const THEMES: { value: ThemePreference; label: string; Icon: typeof Sun }[] = [
-  { value: 'light', label: 'Light', Icon: Sun },
-  { value: 'dark', label: 'Dark', Icon: Moon },
-  { value: 'system', label: 'Auto', Icon: SunMoon },
-];
+function Toggle({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex w-full items-center gap-3 py-3.5 text-left">
+      <span className="flex-1 text-[15px] text-slate-800">{label}</span>
+      <span aria-hidden className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? 'bg-slate-900' : 'bg-slate-300'}`}>
+        {/* Off: a plain white knob in either mode. On: it takes the sheet colour, so it stands out on the accent. */}
+        <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full transition-transform duration-300 ${on ? 'translate-x-4 bg-white' : ''}`} style={on ? undefined : { background: '#fff' }} />
+      </span>
+    </button>
+  );
+}
 
 function Row({ title, end, open, onClick }: { title: string; end?: ReactNode; open?: boolean; onClick: () => void }) {
   return (
@@ -129,16 +135,6 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
               </button>
             </div>
 
-            <div role="radiogroup" aria-label="Appearance" className="mb-2 grid grid-cols-3 gap-2">
-              {THEMES.map(({ value, label, Icon }) => (
-                <button key={value} type="button" role="radio" aria-checked={theme === value} onClick={() => chooseTheme(value)}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl py-3 text-xs transition-transform active:scale-95 ${theme === value ? 'bg-slate-900 font-semibold text-white' : 'bg-slate-100 text-slate-500'}`}>
-                  <Icon className="h-5 w-5" />
-                  {label}
-                </button>
-              ))}
-            </div>
-
             {isAnonymous && (
               <form onSubmit={handleSecure} className="space-y-2 py-3">
                 <p className="text-[15px] text-slate-800">Save your account</p>
@@ -153,15 +149,8 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             )}
 
             <div className="divide-y divide-slate-500/10">
-              {canEdit && (
-                <button type="button" role="switch" aria-checked={viewMode} onClick={() => onChangeViewMode(!viewMode)} className="flex w-full items-center gap-3 py-3 text-left">
-                  <span className="flex-1 text-[15px] text-slate-800">View mode</span>
-                  <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-300 ${viewMode ? 'bg-slate-900' : 'bg-slate-300'}`}>
-                    {/* Off: a plain white knob in either mode. On: it takes the sheet colour, so it stands out on the accent. */}
-                    <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full transition-transform duration-300 ${viewMode ? 'translate-x-4 bg-white' : ''}`} style={viewMode ? undefined : { background: '#fff' }} />
-                  </span>
-                </button>
-              )}
+              <Toggle label="Dark mode" on={theme === 'dark'} onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')} />
+              {canEdit && <Toggle label="View mode" on={viewMode} onClick={() => onChangeViewMode(!viewMode)} />}
 
               {canEdit && (
                 <div>
