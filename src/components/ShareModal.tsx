@@ -6,7 +6,7 @@ import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import { useVisualViewport, ACCESSORY_BAR_INSET } from '../hooks/useVisualViewportHeight';
 import { getThemePreference, setThemePreference, type ThemePreference } from '../lib/theme';
 import ChangePin from './ChangePin';
-import Avatar, { AVATARS } from './Avatar';
+import Avatar, { AVATARS, type AvatarGroup } from './Avatar';
 
 interface Viewer {
   id: string;
@@ -62,6 +62,8 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
   const chooseTheme = (next: ThemePreference) => { setTheme(next); setThemePreference(next); };
 
   const [picking, setPicking] = useState(false);
+  // Opens on the group of the face already chosen.
+  const [faces, setFaces] = useState<AvatarGroup>(() => AVATARS.find(a => a.id === avatar)?.group ?? 'female');
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const pick = async (id: string | null) => {
     setAvatarError(null);
@@ -136,7 +138,7 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
           <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <button type="button" onClick={() => setPicking(p => !p)} aria-expanded={picking} aria-label="Change profile icon" className="relative rounded-full active:scale-95">
-                <Avatar id={avatar} name={name} className="h-12 w-12 text-lg" />
+                <Avatar id={avatar} name={name} className="h-16 w-16 text-2xl" />
                 <span aria-hidden className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-700 ring-1 ring-slate-500/20">
                   <Pencil className="h-2.5 w-2.5" />
                 </span>
@@ -151,17 +153,27 @@ export default function ShareModal({ onClose, canEdit, viewers, inviteViewer, re
             </div>
 
             {picking && (
-              <div role="radiogroup" aria-label="Profile icon" className="mb-3 grid grid-cols-5 gap-2.5">
-                {[null, ...AVATARS.map(a => a.id)].map(id => {
-                  const chosen = (avatar ?? null) === id;
-                  return (
-                    <button key={id ?? 'initial'} type="button" role="radio" aria-checked={chosen} aria-label={id ? AVATARS.find(a => a.id === id)!.name : 'Initial'}
-                      onClick={() => void pick(id)}
-                      className={`rounded-full border-2 p-0.5 transition-transform active:scale-90 ${chosen ? 'border-slate-900' : 'border-transparent'}`}>
-                      <Avatar id={id} name={name} className="aspect-square w-full text-base" />
+              <div className="mb-3">
+                <div role="tablist" aria-label="Faces" className="mb-3 flex rounded-full bg-slate-100 p-1">
+                  {(['female', 'male'] as const).map(group => (
+                    <button key={group} type="button" role="tab" aria-selected={faces === group} onClick={() => setFaces(group)}
+                      className={`flex-1 rounded-full py-1.5 text-[13px] capitalize ${faces === group ? 'bg-slate-900 font-semibold text-white' : 'text-slate-500'}`}>
+                      {group}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
+                <div role="radiogroup" aria-label="Profile icon" className="grid grid-cols-4 gap-3">
+                  {[null, ...AVATARS.filter(a => a.group === faces).map(a => a.id)].map(id => {
+                    const chosen = (avatar ?? null) === id;
+                    return (
+                      <button key={id ?? 'initial'} type="button" role="radio" aria-checked={chosen} aria-label={id ? AVATARS.find(a => a.id === id)!.name : 'Initial'}
+                        onClick={() => void pick(id)}
+                        className={`rounded-full border-2 p-0.5 transition-transform active:scale-90 ${chosen ? 'border-slate-900' : 'border-transparent'}`}>
+                        <Avatar id={id} name={name} className="aspect-square w-full text-lg" />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {avatarError && <p role="alert" className="mb-2 text-xs text-red-600">{avatarError}</p>}
