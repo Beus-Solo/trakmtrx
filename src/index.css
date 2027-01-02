@@ -798,3 +798,28 @@ html.dark .dock-shell .tab-lens-rest { background: rgba(255, 255, 255, 0.07); }
 html.dark .dock-shell .tab-lens-glass { background: rgba(255, 255, 255, 0.1); }
 /* Without the fade, the hint above the bar sits over the list, so it gets a shadow to stay readable. */
 html.dark .dock-fade > p { color: #d4d4d8; text-shadow: 0 0 4px #000, 0 0 10px #000, 0 1px 2px #000; }
+
+/* Dark add sheet, see-through: the page stays visible behind it, softly blurred. One blur on the backdrop does
+   that; the sheet's two halves are only a light shade with no frost, grain or rim of their own over it. */
+html.dark .add-backdrop {
+  background: rgba(0, 0, 0, 0.06);
+  -webkit-backdrop-filter: blur(6px) saturate(1.5);
+  backdrop-filter: blur(6px) saturate(1.5);
+}
+html.dark .add-sheet { box-shadow: none; }
+html.dark .add-sheet .glass-dark,
+html.dark .add-sheet .glass-sheet {
+  background: rgba(0, 0, 0, 0.16);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.dark .add-sheet .glass-dark::before,
+html.dark .add-sheet .glass-dark::after,
+html.dark .add-sheet .glass-sheet::after { display: none; }
+/* The keypad half is a touch darker so its numbers stay crisp, with a hairline where it begins. */
+html.dark .add-sheet .glass-sheet { background: rgba(0, 0, 0, 0.24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+html.dark .add-sheet .glass-sheet::before { display: none; }
+html.dark .add-sheet .glass-pill { background: rgba(255, 255, 255, 0.08); }
+/* White type over a see-through sheet gets a soft shadow, so it reads over whatever is behind. */
+html.dark .add-sheet { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); }
