@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Wallet, Settings, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { displayName } from '../lib/username';
 
 interface Props {
   onOpenSettings: () => void;
@@ -14,14 +16,21 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
   useEffect(() => { mounted.current = true; }, []);
   const animate = mounted.current;
 
+  // "Good Afternoon / Sam!": the chosen username, or the part of an email before the @, or a friendly stand-in.
+  const { user } = useAuth();
+  const raw = (displayName(user) ?? 'there').split('@')[0];
+  const name = raw.charAt(0).toUpperCase() + raw.slice(1);
+  const hour = new Date().getHours();
+  const greeting = hour >= 5 && hour < 12 ? 'Good Morning' : hour >= 12 && hour < 17 ? 'Good Afternoon' : 'Good Evening';
+
   return (
     <header className="px-4 pt-6 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-3xl items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-            <Wallet className="h-4.5 w-4.5" />
-          </div>
-          <span className="text-lg font-semibold tracking-tight text-slate-900">TRAKMTRX</span>
+      <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+        <h1 className="min-w-0 text-[22px] leading-[1.2] tracking-tight">
+          <span className="block font-medium text-slate-400">{greeting}</span>
+          <span className="block truncate font-semibold text-slate-900">{name}!</span>
+        </h1>
+        <div className="flex shrink-0 items-center gap-3">
           {/* The eye only shows while you can edit: dark red, open, and pulsing. Hold a tab to switch back. */}
           {canToggleViewMode && !viewMode && (
             <button
@@ -40,14 +49,15 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
               </span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Profile and settings"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-900 text-lg font-semibold text-white shadow-sm transition-transform active:scale-90"
+          >
+            {name.charAt(0)}
+          </button>
         </div>
-        <button
-          onClick={onOpenSettings}
-          aria-label="Account settings"
-          className="flex h-9 w-9 items-center justify-center glass-soft rounded-full text-slate-600 hover:text-slate-800"
-        >
-          <Settings className="h-4 w-4" />
-        </button>
       </div>
     </header>
   );
