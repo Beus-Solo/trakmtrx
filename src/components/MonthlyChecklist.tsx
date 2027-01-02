@@ -1446,7 +1446,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
               }
             ];
         return (
-          <div className="glass rounded-3xl p-5">
+          <div key={activeTab} className="summary-swap glass rounded-3xl p-5">
             <div className="flex items-center justify-between gap-2 text-slate-700">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 text-white">
@@ -1522,7 +1522,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         className="tab-height"
         style={{ height: tabContentHeight }}
       >
-      <div key={activeTab} ref={tabContentRef} className={`tab-stagger ${tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}`}>
+      <div key={activeTab} ref={tabContentRef} className={tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}>
 
       {activeTab === 'dashboard' ? (
         <DashboardView transactions={transactions} month={activeMonth} year={activeYear} fmt={fmt} colorFor={colorFor} hexFor={hexColorFor} canEdit={canEdit} onToggle={toggleItem} onOpenTab={changeTab} />
@@ -1625,7 +1625,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                   const changePct = prevAmt > 0 ? ((amt - prevAmt) / prevAmt) * 100 : null;
                   const isNew = prevAmt === 0 && amt > 0;
                   return (
-                    <div key={cat} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 45}ms`, animationDuration: '420ms' }}>
+                    <div key={cat}>
                       <button
                         type="button"
                         onClick={() => setExpandedCategory(isOpen ? null : cat)}
@@ -1749,7 +1749,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 const badge = trend.lastMonth ?? trend.lastYear;
                 const isTrendOpen = expandedTrendId === t.id;
                 return (
-                  <div key={t.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 8) * 35}ms`, animationDuration: '380ms' }}>
+                  <div key={t.id}>
                     <SwipeDeleteRow
                       disabled={!canEdit}
                       locked={editingRowId === t.id}
