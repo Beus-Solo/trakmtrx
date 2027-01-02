@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef, PointerEvent as 
 import SwipeDeleteRow from './SwipeDeleteRow';
 import DashboardView from './DashboardView';
 import { DashboardIcon, ChecklistIcon, SpendingIcon, CategoryIcon } from './TabIcons';
-import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Trash2, Plus, Check, Repeat, ChevronLeft, ChevronRight, ChevronDown, X, Wallet2, Download, Calendar, Delete, FileDown, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '../types';
 import { useLockBodyScroll } from '../hooks/useLockBodyScroll';
 import type { CustomCategory } from '../hooks/useCustomCategories';
@@ -1269,11 +1269,13 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
   // What to do about an empty list. In view mode say how to leave it, and say nothing to someone who can only view.
   const emptyHint = () => (canEdit ? ' Tap + to add one.' : onToggleViewMode ? ' Hold a tab for Edit mode to add one.' : '');
 
-  // The + button adds what the open tab lists. On the Dashboard and By Category it asks which first.
+  // The button at the end of the bar adds what the open tab lists (on the Dashboard it asks which first). On By
+  // Category it exports the report instead, which only reads, so it is offered in View mode too.
   const [addMenu, setAddMenu] = useState(false);
   useEffect(() => { setAddMenu(false); }, [activeTab, canEdit, dockCompact]);
   const pressAdd = () => {
     navigator.vibrate?.(8);
+    if (activeTab === 'category') { if (categoryTotals.length > 0) openExportModal(); return; }
     if (activeTab === 'checklist') openAddSheet('bill');
     else if (activeTab === 'shopping') openAddSheet('shopping');
     else setAddMenu(open => !open);
@@ -1527,8 +1529,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       ) : activeTab === 'category' ? (
         <div className="space-y-4">
           {/* Which kind of item to break down: Checklist (bills) or Spending */}
-          <div className="flex items-center gap-2">
-          <div className="glass-soft flex flex-1 gap-1 rounded-full p-1 text-sm font-medium">
+          <div className="glass-soft flex gap-1 rounded-full p-1 text-sm font-medium">
             {(['bill', 'shopping'] as const).map(kind => (
               <button
                 key={kind}
@@ -1541,12 +1542,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 {kind === 'bill' ? 'Checklist' : 'Spending'}
               </button>
             ))}
-          </div>
-          {categoryTotals.length > 0 && (
-            <button type="button" onClick={openExportModal} aria-label="Export report" className="glass-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 active:scale-95">
-              <Download className="h-4 w-4" />
-            </button>
-          )}
           </div>
 
           {/* Comparison summary: this month's total against a chosen earlier month */}
@@ -1961,7 +1956,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
           </p>
         )}
         {addMenu && <div aria-hidden className="pointer-events-auto fixed inset-0" onClick={() => setAddMenu(false)} />}
-        <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} data-edit={canEdit} onPointerDown={showHint}>
+        <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} data-action={canEdit || (activeTab === 'category' && categoryTotals.length > 0)} onPointerDown={showHint}>
         <div className="pointer-events-auto relative mx-auto flex w-full items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
           ref={tabBarRef}
@@ -2029,9 +2024,17 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             <span className="tab-label">By Category</span>
           </button>
         </div>
-        <button type="button" className="dock-add" onClick={pressAdd} aria-label="Add" aria-expanded={addMenu} aria-hidden={!canEdit} tabIndex={canEdit ? 0 : -1}>
-          <Plus className={`h-5 w-5 transition-transform duration-300 ${addMenu ? 'rotate-45' : ''}`} strokeWidth={2.5} />
-        </button>
+        {(() => {
+          const exporting = activeTab === 'category';
+          const shown = canEdit || (exporting && categoryTotals.length > 0);
+          return (
+            <button type="button" className="dock-add" onClick={pressAdd} aria-label={exporting ? 'Export report' : 'Add'} aria-expanded={addMenu} aria-hidden={!shown} tabIndex={shown ? 0 : -1} disabled={exporting && categoryTotals.length === 0}>
+              {exporting
+                ? <FileDown key="export" className="animate-pop h-5 w-5" strokeWidth={2.2} />
+                : <Plus key="add" className={`h-5 w-5 transition-transform duration-300 ${addMenu ? 'rotate-45' : ''}`} strokeWidth={2.5} />}
+            </button>
+          );
+        })()}
         </div>
         {addMenu && canEdit && (
           <div className="absolute bottom-full right-0 mb-2 w-44">
