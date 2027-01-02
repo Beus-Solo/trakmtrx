@@ -1519,7 +1519,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         className="flex flex-1 flex-col space-y-5"
       >
       <div
-        className={`tab-height ${tabContentHeight !== undefined ? 'overflow-hidden' : ''}`}
+        className="tab-height"
         style={{ height: tabContentHeight }}
       >
       <div key={activeTab} ref={tabContentRef} className={`tab-stagger ${tabDirection === 'right' ? 'animate-tab-slide-right' : 'animate-tab-slide-left'}`}>
