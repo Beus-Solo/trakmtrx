@@ -52,6 +52,7 @@ export default function Dashboard() {
       <div className="flex min-h-screen flex-col">
         <Header
           onOpenSettings={() => setShowSettings(true)}
+          sharing={!canEdit ? 'viewing' : viewers.length > 0 ? 'owner' : null}
           viewMode={viewMode}
           canToggleViewMode={canEdit}
           onToggleViewMode={() => setViewMode(v => !v)}
@@ -67,6 +68,7 @@ export default function Dashboard() {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <Header
         onOpenSettings={() => setShowSettings(true)}
+          sharing={!canEdit ? 'viewing' : viewers.length > 0 ? 'owner' : null}
         viewMode={viewMode}
         canToggleViewMode={canEdit}
         onToggleViewMode={() => setViewMode(v => !v)}

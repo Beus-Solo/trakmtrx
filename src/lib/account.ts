@@ -12,7 +12,7 @@ interface Reply {
   refresh_token?: string;
 }
 
-export const callAccount = async (action: 'available' | 'register' | 'login', body: Record<string, string> = {}): Promise<Reply> => {
+export const callAccount = async (action: 'available' | 'register' | 'login' | 'share', body: Record<string, string> = {}): Promise<Reply> => {
   const { data, error } = await supabase.functions.invoke<Reply>('account', { body: { action, ...body } });
   return error || !data ? { error: 'Could not reach the server. Try again.' } : data;
 };
