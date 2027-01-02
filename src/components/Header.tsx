@@ -22,7 +22,7 @@ export default function Header({ onOpenSettings, viewMode, canToggleViewMode, on
             <Wallet className="h-4.5 w-4.5" />
           </div>
           <span className="text-lg font-semibold tracking-tight text-slate-900">TRAKMTRX</span>
-          {/* The eye only shows while you can edit: dark red, open, and pulsing. Double-tap a tab to switch back. */}
+          {/* The eye only shows while you can edit: dark red, open, and pulsing. Hold a tab to switch back. */}
           {canToggleViewMode && !viewMode && (
             <button
               onClick={onToggleViewMode}

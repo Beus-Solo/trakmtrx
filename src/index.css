@@ -374,6 +374,30 @@
   transition: max-width 440ms cubic-bezier(0.3, 1.1, 0.5, 1);
 }
 .dock-shell[data-compact='true'] { max-width: 15rem; }
+/* Edit mode: a + button joins the end of the bar, and the bar widens to make room for it. */
+.dock-shell[data-edit='true'] { max-width: 20.5rem; }
+.dock-shell[data-edit='true'][data-compact='true'] { max-width: 18rem; }
+.dock-add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 44px;
+  margin-left: 0;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #0f172a;
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+  transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1), margin-left 380ms cubic-bezier(0.22, 1, 0.36, 1), height 360ms ease, opacity 240ms ease, transform 380ms cubic-bezier(0.3, 1.4, 0.5, 1), background-color 300ms ease;
+}
+.dock-shell[data-edit='true'] .dock-add { width: 44px; margin-left: 4px; opacity: 1; transform: none; pointer-events: auto; }
+.dock-shell[data-edit='true'] .dock-add:active { transform: scale(0.9); }
+.dock-shell[data-compact='true'] .dock-add { height: 36px; }
+.dock-shell[data-edit='true'][data-compact='true'] .dock-add { width: 36px; }
+@media (prefers-reduced-motion: reduce) { .dock-add { transition-duration: 0ms; } }
 .tab-btn {
   min-width: 0;
   display: flex;
@@ -704,7 +728,7 @@ html.dark {
   --accent: #cdff4d;
   --accent-soft: rgba(205, 255, 77, 0.14);
 }
-html.dark .glass:not(.glass-sheet):not(.glass-clear),
+html.dark .glass:not(.glass-sheet):not(.glass-clear):not(.glass-dock),
 html.dark .glass-item,
 html.dark .glass-soft {
   background: #111113;
@@ -713,8 +737,8 @@ html.dark .glass-soft {
   border-color: transparent;
   box-shadow: none;
 }
-html.dark .glass:not(.glass-sheet):not(.glass-clear)::before,
-html.dark .glass:not(.glass-sheet):not(.glass-clear)::after,
+html.dark .glass:not(.glass-sheet):not(.glass-clear):not(.glass-dock)::before,
+html.dark .glass:not(.glass-sheet):not(.glass-clear):not(.glass-dock)::after,
 html.dark .glass-item::before { display: none; }
 /* The bill and expense cards sit a step lighter than the other tiles, so the list stands out from the page. */
 html.dark .glass-item { background: #1b1b1f; }
@@ -723,17 +747,12 @@ html.dark .glass-item { background: #1b1b1f; }
 html.dark .bg-slate-900,
 html.dark .bg-slate-900\/85,
 html.dark .bg-zinc-900 { background-color: var(--accent); }
-/* The tab bar: the lens is a soft lime wash at rest and a solid lime bubble while pressed. */
-html.dark .tab-lens-rest { background: var(--accent-soft); box-shadow: none; }
-html.dark .tab-lens-glass { background: var(--accent); box-shadow: 0 8px 24px rgba(205, 255, 77, 0.25); }
-html.dark .tab-btn.text-slate-900 { color: var(--accent); }
-html.dark .tab-lens[data-moving='true'] ~ .tab-btn.text-slate-900,
-html.dark .dock-shell:has(.tab-lens[data-moving='true']) .tab-btn.text-slate-900 { color: #0a0a0a; }
+/* The tab bar keeps its clear liquid glass (above): no accent colour in it. */
 /* Colour comes from the accent, not from drifting light: the ambient pools fade to a faint lime glow at the bottom. */
 html.dark .ambient[data-tab='dashboard'],
 html.dark .ambient[data-tab='checklist'],
 html.dark .ambient[data-tab='shopping'],
-html.dark .ambient[data-tab='category'] { --a1: rgba(0, 0, 0, 0); --a2: rgba(0, 0, 0, 0); --a3: rgba(205, 255, 77, 0.07); }
+html.dark .ambient[data-tab='category'] { --a1: rgba(0, 0, 0, 0); --a2: rgba(0, 0, 0, 0); --a3: rgba(255, 255, 255, 0.06); }
 /* Form sheets: near-black, no tint. */
 html.dark .glass-sheet { background: #0c0c0e; }
 html.dark .glass-pill { background: #17171a; box-shadow: none; }
@@ -763,3 +782,5 @@ html.dark .settings-sheet.glass.glass-clear { background: rgba(16, 16, 19, 0.96)
 
 /* Light mode has no coloured light behind the page: a plain background. */
 html:not(.dark) .ambient { display: none; }
+/* In dark mode the + carries the edit-mode red. */
+html.dark .dock-add { background: #ff5d73; color: #fff; }

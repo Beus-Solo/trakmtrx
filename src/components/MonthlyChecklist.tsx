@@ -72,7 +72,7 @@ interface Props {
   onAddCategory: (name: string, kind: 'bill' | 'shopping') => void;
   recurringStops: Map<string, number>;
   onStopRecurring: (itemKey: string, stopAbsolute: number) => void;
-  /** Double-tapping a tab flips between Edit and View mode, when this is set. */
+  /** Holding a tab flips between Edit and View mode, when this is set. */
   onToggleViewMode?: () => void;
 }
 
@@ -1077,22 +1077,10 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     setShowAddModal(true);
   };
 
-  // Double-tapping a tab adds an item of that tab's kind (edit mode only) or exports (By Category), and holding a
-  // tab flips Edit / View mode, so there is no add button to find. A single tap still just switches tabs.
+  // Holding a tab flips Edit / View mode; a tap just switches tabs. Adding is the + button in the bar (edit mode).
   const HOLD_MS = 450;
-  const DOUBLE_TAP_MS = 320;
   const tabHold = useRef<{ timer: number; x: number; y: number; fired: boolean } | null>(null);
-  const lastTabTap = useRef<{ tab: TabKey; at: number } | null>(null);
   const [holdingTab, setHoldingTab] = useState<TabKey | null>(null);
-
-  // Double-tapping a tab adds a bill or expense (edit mode) or exports (By Category); holding flips Edit / View mode.
-  type TabAction = { run: () => void } | null;
-  const actionForTab = (tab: TabKey): TabAction => {
-    if (tab === 'dashboard') return null;
-    if (tab === 'category') return categoryTotals.length > 0 ? { run: openExportModal } : null;
-    if (!canEdit) return null;
-    return { run: () => openAddSheet(tab === 'shopping' ? 'shopping' : 'bill') };
-  };
 
   const cancelTabHold = () => {
     if (tabHold.current) window.clearTimeout(tabHold.current.timer);
@@ -1178,7 +1166,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     }, 520);
     return () => { cancelAnimationFrame(raf); window.clearTimeout(dockResizeTimer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dockCompact]);
+  }, [dockCompact, canEdit]);
   const firstHintRender = useRef(true);
   useEffect(() => {
     if (firstHintRender.current) { firstHintRender.current = false; return; }
@@ -1278,10 +1266,18 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
     window.clearTimeout(lensTimer.current);
     lensTimer.current = window.setTimeout(() => setLensMoving(false), 420);
   };
-  // What to do about an empty list: there is no add button, items are added by double-tapping the tab. In view mode
-  // say how to leave it, and say nothing to someone who can only view.
-  const emptyHint = (tab: 'Checklist' | 'Spending') =>
-    canEdit ? ` Double-tap the ${tab} tab to add one.` : onToggleViewMode ? ' Hold a tab for Edit mode to add one.' : '';
+  // What to do about an empty list. In view mode say how to leave it, and say nothing to someone who can only view.
+  const emptyHint = () => (canEdit ? ' Tap + to add one.' : onToggleViewMode ? ' Hold a tab for Edit mode to add one.' : '');
+
+  // The + button adds what the open tab lists. On the Dashboard and By Category it asks which first.
+  const [addMenu, setAddMenu] = useState(false);
+  useEffect(() => { setAddMenu(false); }, [activeTab, canEdit, dockCompact]);
+  const pressAdd = () => {
+    navigator.vibrate?.(8);
+    if (activeTab === 'checklist') openAddSheet('bill');
+    else if (activeTab === 'shopping') openAddSheet('shopping');
+    else setAddMenu(open => !open);
+  };
 
   const tabGestureProps = (tab: TabKey) => ({
     onPointerDown: (e: ReactPointerEvent) => {
@@ -1292,7 +1288,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         if (!tabHold.current) return;
         tabHold.current.fired = true;
         setHoldingTab(null);
-        lastTabTap.current = null;
         navigator.vibrate?.(12);
         onToggleViewMode();
       }, HOLD_MS);
@@ -1312,15 +1307,6 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         tabHold.current = null;
         return;
       }
-      const action = actionForTab(tab);
-      const last = lastTabTap.current;
-      if (action && last && last.tab === tab && Date.now() - last.at < DOUBLE_TAP_MS) {
-        lastTabTap.current = null;
-        navigator.vibrate?.(12);
-        action.run();
-        return;
-      }
-      lastTabTap.current = { tab, at: Date.now() };
       expandTab(tab);
       changeTab(tab);
     },
@@ -1541,7 +1527,8 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
       ) : activeTab === 'category' ? (
         <div className="space-y-4">
           {/* Which kind of item to break down: Checklist (bills) or Spending */}
-          <div className="glass-soft flex gap-1 rounded-full p-1 text-sm font-medium">
+          <div className="flex items-center gap-2">
+          <div className="glass-soft flex flex-1 gap-1 rounded-full p-1 text-sm font-medium">
             {(['bill', 'shopping'] as const).map(kind => (
               <button
                 key={kind}
@@ -1554,6 +1541,12 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
                 {kind === 'bill' ? 'Checklist' : 'Spending'}
               </button>
             ))}
+          </div>
+          {categoryTotals.length > 0 && (
+            <button type="button" onClick={openExportModal} aria-label="Export report" className="glass-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 active:scale-95">
+              <Download className="h-4 w-4" />
+            </button>
+          )}
           </div>
 
           {/* Comparison summary: this month's total against a chosen earlier month */}
@@ -1707,7 +1700,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         <div>
           {shoppingTransactions.length === 0 ? (
             <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
-              No shopping expenses logged yet this month.{emptyHint('Spending')}
+              No shopping expenses logged yet this month.{emptyHint()}
             </div>
           ) : (
             <section>
@@ -1751,7 +1744,7 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
         <div className="space-y-1.5">
           {billTransactions.length === 0 ? (
             <div className="glass rounded-3xl px-4 py-12 text-center text-sm text-slate-500">
-              No items yet.{emptyHint('Checklist')}
+              No items yet.{emptyHint()}
             </div>
           ) : (
             <>
@@ -1957,18 +1950,17 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
 
       <div aria-hidden className="ambient" data-tab={activeTab} />
 
-      {/* Floating dock: the tabs. Hold or double-tap Checklist / Spending to add an item. */}
+      {/* Floating dock: the tabs, with a + button in edit mode. Hold a tab to switch Edit / View mode. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-zinc-100 via-zinc-100/85 to-transparent px-4 pt-14" style={{ paddingBottom: 'max(30px, calc(env(safe-area-inset-bottom) + 16px))' }}>
-        {!showAddModal && !showExportModal && !dockCompact && (onToggleViewMode || actionForTab(activeTab)) && (
+        {!showAddModal && !showExportModal && !dockCompact && !addMenu && onToggleViewMode && (
           <p
             aria-hidden={!hintVisible}
             className={`pointer-events-none mx-auto mb-2 max-w-3xl text-center text-[11px] font-medium text-slate-400 transition-all duration-500 ${hintVisible ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0'}`}
           >
-            {actionForTab(activeTab) ? `Double-tap to ${activeTab === 'category' ? 'export' : 'add'}` : ''}
-            {actionForTab(activeTab) && onToggleViewMode ? ' · ' : ''}
-            {onToggleViewMode ? `Hold for ${canEdit ? 'View' : 'Edit'} mode` : ''}
+            Hold a tab for {canEdit ? 'View' : 'Edit'} mode
           </p>
         )}
+        {addMenu && <div aria-hidden className="pointer-events-auto fixed inset-0" onClick={() => setAddMenu(false)} />}
         <div className="dock-shell relative mx-auto w-full" data-compact={dockCompact} data-edit={canEdit} onPointerDown={showHint}>
         <div className="pointer-events-auto relative mx-auto flex w-full items-center rounded-full glass glass-dock glass-liquid p-1 text-sm font-medium">
         <div
@@ -2037,7 +2029,22 @@ export default function MonthlyChecklist({ transactions, onAdd, onDelete, onTogg
             <span className="tab-label">By Category</span>
           </button>
         </div>
+        <button type="button" className="dock-add" onClick={pressAdd} aria-label="Add" aria-expanded={addMenu} aria-hidden={!canEdit} tabIndex={canEdit ? 0 : -1}>
+          <Plus className={`h-5 w-5 transition-transform duration-300 ${addMenu ? 'rotate-45' : ''}`} strokeWidth={2.5} />
+        </button>
         </div>
+        {addMenu && canEdit && (
+          <div className="absolute bottom-full right-0 mb-2 w-44">
+          <div role="menu" className="animate-rise-in pointer-events-auto rounded-2xl glass glass-dock p-1.5">
+            {([['bill', 'New bill', ChecklistIcon], ['shopping', 'New expense', SpendingIcon]] as const).map(([kind, label, Icon]) => (
+              <button key={kind} type="button" role="menuitem" onClick={() => { setAddMenu(false); openAddSheet(kind); }}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-slate-800 active:bg-slate-500/10">
+                <Icon className="h-5 w-5" /> {label}
+              </button>
+            ))}
+          </div>
+          </div>
+        )}
         </div>
       </div>
 
